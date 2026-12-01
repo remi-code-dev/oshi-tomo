@@ -1,0 +1,42 @@
+name: CI
+
+# どのブランチに push しても動く（Issue #21「push でテストが自動で動く」）
+on:
+  push:
+
+jobs:
+  # ステップ1: コード品質チェック
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - run: composer install
+      - name: Run PHP CS Fixer
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G   # 128MBだとメモリ不足で止まるため
+
+  # ステップ2: テスト（lint が成功したら動く）
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, json, pdo, sqlite, gd
+      - run: composer install
+      - run: cp .env.example .env
+      - run: php artisan key:generate
+      - name: Run tests
+        run: php artisan test

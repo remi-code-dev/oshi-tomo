@@ -21,14 +21,23 @@
             <!-- Page Heading -->
             @isset($header)
                 <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                    <div class="max-w-md mx-auto py-4 px-4">
                         {{ $header }}
                     </div>
                 </header>
             @endisset
 
-            <!-- Page Content -->
-            <main>
+            <!-- フラッシュメッセージ（コントローラーで ->with('success', '...') を付けたときに表示） -->
+            @if (session('success'))
+                <div class="max-w-md mx-auto px-4 mt-4">
+                    <p class="rounded-md bg-green-50 border border-green-200 px-4 py-2 text-sm text-green-700">
+                        {{ session('success') }}
+                    </p>
+                </div>
+            @endif
+
+            <!-- Page Content（スマートフォンの幅で中央に表示する） -->
+            <main class="max-w-md mx-auto">
                 {{ $slot }}
             </main>
         </div>

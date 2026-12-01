@@ -1,0 +1,83 @@
+services:
+  # Nginx（Webサーバー）
+  nginx:
+    image: nginx:latest
+    ports:
+      - "${NGINX_PORT}:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - app-network
+
+  # Mailpit（開発用のメール受信ツール）
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    networks:
+      - app-network
+
+  # PHP-FPM（アプリケーション）
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    volumes:
+      - ./src:/var/www/html
+    environment:
+      - DB_HOST=db
+      - DB_DATABASE=oshi_tomo
+      - DB_USERNAME=root
+      - DB_PASSWORD=${DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+  # MySQL（データベース）
+  db:
+    image: mysql:8.4
+    ports:
+      - "${DB_PORT}:3306"
+    environment:
+      MYSQL_DATABASE: oshi_tomo
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql   # MySQLのデータを「db-data」というボリュームに永続化
+    networks:
+      - app-network
+
+  # Redis（キャッシュ用のインメモリDB）
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network   # app と同じネットワークに入れる（REDIS_HOST=redis で接続できるようにする）
+
+  # phpMyAdmin（データベース管理ツール）
+  phpmyadmin:
+    image: phpmyadmin:latest
+    ports:
+      - "${PMA_PORT}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+# 永続化ボリューム（コンテナを削除してもDBのデータを残す）
+volumes:
+  db-data:
+
+# 仮想ネットワーク（同じネットワーク内のコンテナはサービス名で通信できる）
+networks:
+  app-network:
+    driver: bridge
+

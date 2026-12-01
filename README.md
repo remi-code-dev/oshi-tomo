@@ -65,4 +65,74 @@ MVP の後に、プロフィール・絞り込み・本番環境へのデプロ�
 
 ## 開発環境の起動手順
 
-（Week 22 の環境構築で追加する）
+Docker Desktop・Git・Node.js が入っている前提です。
+
+### 1. clone して Docker 用の .env を作る
+
+```bash
+git clone https://github.com/remi-code-dev/oshi-tomo.git
+cd oshi-tomo
+cp .env.example .env
+```
+
+### 2. コンテナを起動する
+
+```bash
+docker compose up -d --build
+```
+
+### 3. Laravel の準備をする
+
+```bash
+docker compose exec app composer install
+cp src/.env.example src/.env
+```
+
+src/.env の次の項目を書き換えます。
+
+```
+APP_NAME=oshi-tomo
+APP_LOCALE=ja
+APP_FAKER_LOCALE=ja_JP
+DB_CONNECTION=mysql
+DB_HOST=db
+DB_PORT=3306
+DB_DATABASE=oshi_tomo
+DB_USERNAME=root
+DB_PASSWORD=secret
+```
+
+続けて、次を実行します。
+
+```bash
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
+docker compose exec app chown -R www-data:www-data storage bootstrap/cache
+```
+
+### 4. フロント（Vite）を起動する
+
+app コンテナには Node.js が入っていないので、ホストPCで実行します。
+
+```bash
+cd src
+npm install
+npm run dev
+```
+
+### 5. ブラウザで開く
+
+| URL | 内容 |
+|-----|------|
+| http://localhost | アプリ |
+| http://localhost:8080 | phpMyAdmin |
+| http://localhost:8025 | Mailpit（開発用のメール受信） |
+
+### よく使うコマンド
+
+| やりたいこと | コマンド |
+|-------------|---------|
+| テスト | `docker compose exec app php artisan test` |
+| PHPStan | `docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G` |
+| PHP CS Fixer（自動で直す） | `docker compose exec app vendor/bin/php-cs-fixer fix` |
+| コンテナを止める | `docker compose down` |

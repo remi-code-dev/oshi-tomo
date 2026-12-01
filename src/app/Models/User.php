@@ -5,6 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -23,6 +25,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'birthday',
+        'oshi_character',
+        'bio',
     ];
 
     /**
@@ -33,6 +38,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        // 生年月日は他のユーザーに表示しない（Issue #3 の受け入れ条件）
+        'birthday',
     ];
 
     /**
@@ -45,6 +52,27 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'birthday' => 'date',
         ];
+    }
+
+    /**
+     * 自分の募集
+     *
+     * @return HasMany<Recruitment, $this>
+     */
+    public function recruitments(): HasMany
+    {
+        return $this->hasMany(Recruitment::class);
+    }
+
+    /**
+     * 「行きたい！」を押した募集（中間テーブル recruitment_user）
+     *
+     * @return BelongsToMany<Recruitment, $this>
+     */
+    public function wantedRecruitments(): BelongsToMany
+    {
+        return $this->belongsToMany(Recruitment::class)->withTimestamps();
     }
 }

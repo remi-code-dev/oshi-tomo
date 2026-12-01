@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class Recruitment extends Model
+{
+    /**
+     * user_id は入れない（auth()->user()->recruitments()->create() で作り、フォームから書き換えられないようにする）
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'work_id',
+        'category_id',
+        'prefecture_id',
+        'title',
+        'oshi_character',
+        'allow_same_oshi',
+        'event_at',
+        'capacity',
+        'description',
+        'image_path',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'event_at' => 'datetime',
+            'allow_same_oshi' => 'boolean',
+        ];
+    }
+
+    /**
+     * 募集した人
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Work, $this>
+     */
+    public function work(): BelongsTo
+    {
+        return $this->belongsTo(Work::class);
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<Prefecture, $this>
+     */
+    public function prefecture(): BelongsTo
+    {
+        return $this->belongsTo(Prefecture::class);
+    }
+
+    /**
+     * 「行きたい！」を押した人（中間テーブル recruitment_user）
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function wantedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
+    }
+}

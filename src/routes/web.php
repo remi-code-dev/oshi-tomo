@@ -1,20 +1,23 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecruitmentController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// トップは募集一覧へ
+Route::redirect('/', '/recruitments');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // 募集の作成・編集・削除はログインが必要
+    // show（/recruitments/{recruitment}）より先に書く。後に書くと /recruitments/create が show として扱われる
+    Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
 });
+
+// 募集の一覧・詳細は、ログインしていなくても見られる
+Route::resource('recruitments', RecruitmentController::class)->only(['index', 'show']);
 
 require __DIR__.'/auth.php';

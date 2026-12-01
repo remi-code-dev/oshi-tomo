@@ -27,7 +27,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('recruitments.index', absolute: false));
     }
 
     public function test_users_who_turn_18_today_can_register(): void

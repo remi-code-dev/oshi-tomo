@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\RecruitmentFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Recruitment extends Model
 {
+    /** @use HasFactory<RecruitmentFactory> */
+    use HasFactory;
+
     /**
      * user_id は入れない（auth()->user()->recruitments()->create() で作り、フォームから書き換えられないようにする）
      *

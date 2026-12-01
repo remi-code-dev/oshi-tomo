@@ -33,12 +33,17 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            // 登録日時点で18歳以上（今日から18年前の日付以前に生まれた人）だけ登録できる
+            'birthday' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString()],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'birthday.before_or_equal' => '18歳未満の方は登録できません。',
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'birthday' => $request->birthday,
             'password' => Hash::make($request->password),
         ]);
 

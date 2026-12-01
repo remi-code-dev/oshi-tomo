@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreRecruitmentRequest;
+use App\Models\Category;
+use App\Models\Prefecture;
 use App\Models\Recruitment;
+use App\Models\Work;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,19 +28,36 @@ class RecruitmentController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
+     * 募集の作成フォーム（ログインが必要）
      */
-    public function create()
+    public function create(): View
     {
-        //
+        // 作品は「その他」を最後に並べる（「その他」でないもの＝0 が先、「その他」＝1 が後）
+        $works = Work::orderByRaw("name = 'その他'")->orderBy('id')->get();
+        $categories = Category::orderBy('id')->get();
+        $prefectures = Prefecture::orderBy('id')->get();
+
+        return view('recruitments.create', compact('works', 'categories', 'prefectures'));
     }
 
     /**
-     * Store a newly created resource in storage.
+     * 募集の保存（ログインが必要）
      */
-    public function store(Request $request)
+    public function store(StoreRecruitmentRequest $request): RedirectResponse
     {
-        //
+        // image は保存先のパスに変えて image_path に入れるので、いったん外す
+        $data = $request->safe()->except('image');
+
+        if ($request->hasFile('image')) {
+            // storage/app/public/recruitments に保存し、保存先のパスを image_path に入れる
+            $data['image_path'] = $request->file('image')->store('recruitments', 'public');
+        }
+
+        // ログインしている人の募集として作る（user_id はフォームから受け取らない）
+        $recruitment = $request->user()->recruitments()->create($data);
+
+        return redirect()->route('recruitments.show', $recruitment)
+            ->with('success', '募集を投稿しました！');
     }
 
     /**

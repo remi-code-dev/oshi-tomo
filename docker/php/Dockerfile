@@ -19,6 +19,9 @@ RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
 # カバレッジ測定用のPCOVをインストール
 RUN pecl install pcov && docker-php-ext-enable pcov
 
+# アップロードの上限などの PHP の設定
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/uploads.ini
+
 # Composerをインストール
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 

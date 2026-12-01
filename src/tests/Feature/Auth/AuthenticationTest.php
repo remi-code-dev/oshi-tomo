@@ -17,6 +17,15 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_login_screen_has_link_to_registration(): void
+    {
+        // ログイン画面から会員登録画面へ移動できる（画面遷移図）
+        $response = $this->get('/login');
+
+        $response->assertSee(route('register'));
+        $response->assertSee('新規登録');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

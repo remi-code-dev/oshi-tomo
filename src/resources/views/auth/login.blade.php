@@ -43,5 +43,11 @@
                 {{ __('Log in') }}
             </x-primary-button>
         </div>
+
+        {{-- 画面遷移図：ログイン画面の「新規登録」→ 06 会員登録 --}}
+        <p class="mt-6 text-center text-sm text-gray-600">
+            はじめての方は
+            <a href="{{ route('register') }}" class="font-medium text-indigo-600 underline hover:text-indigo-800">新規登録</a>
+        </p>
     </form>
 </x-guest-layout>

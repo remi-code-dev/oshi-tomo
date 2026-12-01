@@ -29,6 +29,8 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            // 18歳以上しか登録できないため、18〜40歳のランダムな生年月日にする
+            'birthday' => fake()->dateTimeBetween('-40 years', '-18 years')->format('Y-m-d'),
             'remember_token' => Str::random(10),
         ];
     }

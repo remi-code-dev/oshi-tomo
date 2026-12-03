@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRecruitmentRequest;
+use App\Http\Requests\UpdateRecruitmentRequest;
 use App\Models\Category;
 use App\Models\Prefecture;
 use App\Models\Recruitment;
 use App\Models\Work;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class RecruitmentController extends Controller
@@ -32,12 +33,7 @@ class RecruitmentController extends Controller
      */
     public function create(): View
     {
-        // 作品は「その他」を最後に並べる（「その他」でないもの＝0 が先、「その他」＝1 が後）
-        $works = Work::orderByRaw("name = 'その他'")->orderBy('id')->get();
-        $categories = Category::orderBy('id')->get();
-        $prefectures = Prefecture::orderBy('id')->get();
-
-        return view('recruitments.create', compact('works', 'categories', 'prefectures'));
+        return view('recruitments.create', $this->formOptions());
     }
 
     /**
@@ -71,26 +67,68 @@ class RecruitmentController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * 募集の編集フォーム（自分の募集だけ）
      */
-    public function edit(Recruitment $recruitment)
+    public function edit(Recruitment $recruitment): View
     {
-        //
+        $this->authorize('update', $recruitment); // 他の人の募集なら 403
+
+        return view('recruitments.edit', ['recruitment' => $recruitment] + $this->formOptions());
     }
 
     /**
-     * Update the specified resource in storage.
+     * 募集の更新（自分の募集だけ）
      */
-    public function update(Request $request, Recruitment $recruitment)
+    public function update(UpdateRecruitmentRequest $request, Recruitment $recruitment): RedirectResponse
     {
-        //
+        $this->authorize('update', $recruitment);
+
+        $data = $request->safe()->except('image');
+
+        if ($request->hasFile('image')) {
+            // 古い写真を削除してから、新しい写真を保存する
+            if ($recruitment->image_path) {
+                Storage::disk('public')->delete($recruitment->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('recruitments', 'public');
+        }
+
+        $recruitment->update($data);
+
+        return redirect()->route('recruitments.show', $recruitment)
+            ->with('success', '募集を更新しました！');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * 募集の削除（自分の募集だけ）
      */
-    public function destroy(Recruitment $recruitment)
+    public function destroy(Recruitment $recruitment): RedirectResponse
     {
-        //
+        $this->authorize('delete', $recruitment);
+
+        // だれも使わない画像が残らないように、写真のファイルも消す
+        if ($recruitment->image_path) {
+            Storage::disk('public')->delete($recruitment->image_path);
+        }
+
+        $recruitment->delete();
+
+        return redirect()->route('recruitments.index')
+            ->with('success', '募集を削除しました');
+    }
+
+    /**
+     * 作成・編集フォームの選択肢（create と edit で共通）
+     *
+     * @return array<string, mixed>
+     */
+    private function formOptions(): array
+    {
+        return [
+            // 作品は「その他」を最後に並べる（「その他」でないもの＝0 が先、「その他」＝1 が後）
+            'works' => Work::orderByRaw("name = 'その他'")->orderBy('id')->get(),
+            'categories' => Category::orderBy('id')->get(),
+            'prefectures' => Prefecture::orderBy('id')->get(),
+        ];
     }
 }

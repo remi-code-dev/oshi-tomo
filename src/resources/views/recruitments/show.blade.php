@@ -48,6 +48,22 @@
             @if ($recruitment->description)
                 <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-800">{{ $recruitment->description }}</p>
             @endif
+
+            {{-- 自分の募集のときだけ表示する（Policy の update）。本当の守りはコントローラーの authorize() --}}
+            @can('update', $recruitment)
+                <div class="mt-6 flex gap-3">
+                    <a href="{{ route('recruitments.edit', $recruitment) }}"
+                       class="flex-1 rounded-md bg-gray-800 py-3 text-center font-bold text-white hover:bg-gray-700">編集する</a>
+
+                    {{-- 削除の前に確認ダイアログを出す（キャンセルなら送信しない） --}}
+                    <form method="POST" action="{{ route('recruitments.destroy', $recruitment) }}" class="flex-1"
+                          onsubmit="return confirm('この募集を削除しますか？元に戻せません。')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full rounded-md border border-red-300 py-3 font-bold text-red-600 hover:bg-red-50">削除する</button>
+                    </form>
+                </div>
+            @endcan
         </div>
     </div>
 </x-app-layout>

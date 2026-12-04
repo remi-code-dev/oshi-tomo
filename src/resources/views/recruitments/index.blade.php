@@ -1,6 +1,15 @@
-{{-- 01 募集一覧（Figma）。検索・♡行きたい！は Week 23、タブ・カテゴリ／エリアの絞り込みは提出後に足す --}}
+{{-- 01 募集一覧（Figma）。タブ・カテゴリ／エリアの絞り込みは提出後に足す --}}
 <x-app-layout>
     <div class="px-4 py-4 space-y-3">
+        {{-- キーワード検索（GET で送るので、検索結果の URL をそのまま共有できる） --}}
+        <form method="GET" action="{{ route('recruitments.index') }}" role="search" class="flex gap-2">
+            <label for="keyword" class="sr-only">キーワード</label>
+            <input id="keyword" name="keyword" type="search" value="{{ $keyword }}"
+                   placeholder="🔍 作品名・推しキャラ・タイトルで検索"
+                   class="min-w-0 flex-1 rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <button type="submit" class="shrink-0 rounded-md bg-gray-800 px-4 text-sm font-bold text-white hover:bg-gray-700">検索</button>
+        </form>
+
         @forelse ($recruitments as $recruitment)
             {{-- カード全体を詳細へのリンクにする --}}
             <a href="{{ route('recruitments.show', $recruitment) }}"
@@ -36,7 +45,15 @@
                 </div>
             </a>
         @empty
-            <p class="py-12 text-center text-sm text-gray-500">まだ募集がありません。</p>
+            @if ($keyword !== '')
+                {{-- 検索結果が0件のとき --}}
+                <div class="py-12 text-center text-sm text-gray-500">
+                    <p>「{{ $keyword }}」に一致する募集はありません。</p>
+                    <a href="{{ route('recruitments.index') }}" class="mt-2 inline-block text-indigo-600 underline hover:text-indigo-800">検索をクリア</a>
+                </div>
+            @else
+                <p class="py-12 text-center text-sm text-gray-500">まだ募集がありません。</p>
+            @endif
         @endforelse
 
         <div class="pt-2">

@@ -16,18 +16,32 @@ use Illuminate\View\View;
 class RecruitmentController extends Controller
 {
     /**
-     * 募集一覧（ログイン不要）
+     * 募集一覧（ログイン不要）。キーワード検索つき
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         // N+1 対策：カードに表示するリレーションをまとめて読み込む
-        $recruitments = Recruitment::with(['user', 'work', 'category', 'prefecture'])
+        $query = Recruitment::with(['user', 'work', 'category', 'prefecture'])
             ->withCount('wantedUsers') // 「行きたい！」の数（wanted_users_count）。1回の SQL でまとめて数える
-            ->where('event_at', '>=', now()) // 日時が過ぎた募集は出さない
-            ->latest() // 新しく投稿された順
-            ->paginate(10);
+            ->where('event_at', '>=', now()); // 日時が過ぎた募集は出さない
 
-        return view('recruitments.index', compact('recruitments'));
+        // キーワード検索（タイトル・推しキャラ・作品名の部分一致）
+        $keyword = $request->string('keyword')->trim()->toString();
+        if ($keyword !== '') {
+            $like = '%'.$keyword.'%';
+            // where(function) で囲んで「過ぎていない AND (タイトル OR 推しキャラ OR 作品名)」にする
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                    ->orWhere('oshi_character', 'like', $like)
+                    ->orWhereHas('work', fn ($w) => $w->where('name', 'like', $like));
+            });
+        }
+
+        $recruitments = $query->latest() // 新しく投稿された順
+            ->paginate(10)
+            ->withQueryString(); // 2ページ目以降にもキーワードを引き継ぐ
+
+        return view('recruitments.index', compact('recruitments', 'keyword'));
     }
 
     /**

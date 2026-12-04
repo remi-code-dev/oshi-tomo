@@ -25,4 +25,12 @@ class RecruitmentPolicy
     {
         return $user->id === $recruitment->user_id;
     }
+
+    /**
+     * 「行きたい！」を押せるのは、自分以外の募集だけ
+     */
+    public function want(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id !== $recruitment->user_id;
+    }
 }

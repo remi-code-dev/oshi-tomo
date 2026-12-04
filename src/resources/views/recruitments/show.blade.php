@@ -49,6 +49,62 @@
                 <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-800">{{ $recruitment->description }}</p>
             @endif
 
+            {{-- 「行きたい！」ボタン（Figma 02 の状態の表を参照） --}}
+            <div class="mt-6">
+                @guest
+                    {{-- ログインしていない人 --}}
+                    <a href="{{ route('login') }}"
+                       class="block w-full rounded-md border border-gray-300 py-3 text-center font-bold text-gray-700 hover:bg-gray-50">
+                        ログインして「行きたい！」を押す
+                    </a>
+                @else
+                    @can('want', $recruitment)
+                        {{--
+                            他の人の募集：Alpine.js で、ページを再読み込みせずに押す・取り消す
+                            fetch で POST → WantController が JSON {wanted, count} を返す → 表示を切り替える
+                        --}}
+                        <div x-data="{
+                            wanted: {{ $isWanted ? 'true' : 'false' }},
+                            count: {{ $recruitment->wanted_users_count }},
+                            loading: false,
+                            async toggle() {
+                                if (this.loading) return; // 通信中は押せない（二重送信を防ぐ）
+                                this.loading = true;
+                                try {
+                                    const res = await fetch('{{ route('recruitments.want', $recruitment) }}', {
+                                        method: 'POST',
+                                        headers: {
+                                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                            'Accept': 'application/json',
+                                        },
+                                    });
+                                    if (!res.ok) throw new Error(res.status);
+                                    const data = await res.json();
+                                    this.wanted = data.wanted;
+                                    this.count = data.count;
+                                } catch (e) {
+                                    alert('通信に失敗しました。もう一度お試しください。');
+                                } finally {
+                                    this.loading = false;
+                                }
+                            },
+                        }">
+                            <button type="button" @click="toggle()" :disabled="loading"
+                                    :class="wanted ? 'bg-pink-500 text-white hover:bg-pink-600' : 'border border-pink-300 text-pink-600 hover:bg-pink-50'"
+                                    class="w-full rounded-md py-3 font-bold disabled:opacity-50">
+                                <span x-text="wanted ? '♥ 行きたい！済み' : '♡ 行きたい！'"></span>
+                                （<span x-text="count"></span>）
+                            </button>
+                        </div>
+                    @else
+                        {{-- 自分の募集：件数だけ表示する（押せない） --}}
+                        <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-600">
+                            ♡ 行きたい！（{{ $recruitment->wanted_users_count }}）
+                        </p>
+                    @endcan
+                @endguest
+            </div>
+
             {{-- 自分の募集のときだけ表示する（Policy の update）。本当の守りはコントローラーの authorize() --}}
             @can('update', $recruitment)
                 <div class="mt-6 flex gap-3">

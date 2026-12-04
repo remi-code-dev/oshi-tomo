@@ -9,6 +9,7 @@ use App\Models\Prefecture;
 use App\Models\Recruitment;
 use App\Models\Work;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -21,6 +22,7 @@ class RecruitmentController extends Controller
     {
         // N+1 対策：カードに表示するリレーションをまとめて読み込む
         $recruitments = Recruitment::with(['user', 'work', 'category', 'prefecture'])
+            ->withCount('wantedUsers') // 「行きたい！」の数（wanted_users_count）。1回の SQL でまとめて数える
             ->where('event_at', '>=', now()) // 日時が過ぎた募集は出さない
             ->latest() // 新しく投稿された順
             ->paginate(10);
@@ -59,11 +61,16 @@ class RecruitmentController extends Controller
     /**
      * 募集の詳細（ログイン不要）
      */
-    public function show(Recruitment $recruitment): View
+    public function show(Request $request, Recruitment $recruitment): View
     {
-        $recruitment->load(['user', 'work', 'category', 'prefecture']);
+        $recruitment->load(['user', 'work', 'category', 'prefecture'])
+            ->loadCount('wantedUsers'); // 「行きたい！」の数（wanted_users_count）
 
-        return view('recruitments.show', compact('recruitment'));
+        // 今見ている人が「行きたい！」を押しているか（ログインしていなければ false）
+        $isWanted = $request->user() !== null
+            && $recruitment->wantedUsers()->whereKey($request->user()->id)->exists();
+
+        return view('recruitments.show', compact('recruitment', 'isWanted'));
     }
 
     /**

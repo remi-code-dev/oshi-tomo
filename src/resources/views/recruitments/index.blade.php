@@ -31,6 +31,8 @@
                         @endunless
                         <span class="rounded bg-gray-100 px-1.5 py-0.5">{{ $recruitment->category->name }}</span>
                     </div>
+                    {{-- 「行きたい！」の数（コントローラーの withCount で数えたもの） --}}
+                    <p class="mt-1 text-right text-xs text-gray-500">♡ 行きたい！{{ $recruitment->wanted_users_count }}</p>
                 </div>
             </a>
         @empty

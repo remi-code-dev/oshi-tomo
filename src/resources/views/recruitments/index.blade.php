@@ -11,39 +11,8 @@
         </form>
 
         @forelse ($recruitments as $recruitment)
-            {{-- カード全体を詳細へのリンクにする --}}
-            <a href="{{ route('recruitments.show', $recruitment) }}"
-               class="flex gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
-                {{-- 写真（任意の項目なので、ないときは灰色の枠） --}}
-                <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded bg-gray-200 text-xs text-gray-500">
-                    @if ($recruitment->image_path)
-                        <img src="{{ Storage::url($recruitment->image_path) }}" alt="" class="h-full w-full object-cover">
-                    @else
-                        写真なし
-                    @endif
-                </div>
-
-                <div class="min-w-0 flex-1">
-                    <h2 class="truncate font-bold text-gray-900">{{ $recruitment->title }}</h2>
-                    <p class="mt-1 truncate text-xs text-gray-600">
-                        {{ $recruitment->work->name }}
-                        @if ($recruitment->oshi_character)
-                            ｜{{ $recruitment->oshi_character }}推し
-                        @endif
-                    </p>
-                    <p class="text-xs text-gray-600">
-                        {{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}｜{{ $recruitment->prefecture->name }}
-                    </p>
-                    <div class="mt-1 flex flex-wrap gap-1 text-xs text-gray-600">
-                        @unless ($recruitment->allow_same_oshi)
-                            <span class="rounded bg-gray-100 px-1.5 py-0.5">同担拒否</span>
-                        @endunless
-                        <span class="rounded bg-gray-100 px-1.5 py-0.5">{{ $recruitment->category->name }}</span>
-                    </div>
-                    {{-- 「行きたい！」の数（コントローラーの withCount で数えたもの） --}}
-                    <p class="mt-1 text-right text-xs text-gray-500">♡ 行きたい！{{ $recruitment->wanted_users_count }}</p>
-                </div>
-            </a>
+            {{-- カードは components/recruitment-card.blade.php --}}
+            <x-recruitment-card :recruitment="$recruitment" />
         @empty
             @if ($keyword !== '')
                 {{-- 検索結果が0件のとき --}}

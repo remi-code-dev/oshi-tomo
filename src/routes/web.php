@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentController;
+use App\Http\Controllers\WantController;
 use Illuminate\Support\Facades\Route;
 
 // トップは募集一覧へ
@@ -15,6 +16,9 @@ Route::middleware('auth')->group(function () {
     // 募集の作成・編集・削除はログインが必要
     // show（/recruitments/{recruitment}）より先に書く。後に書くと /recruitments/create が show として扱われる
     Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
+
+    // 「行きたい！」を押す・取り消す（Ajax）
+    Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

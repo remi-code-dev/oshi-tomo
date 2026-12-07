@@ -107,8 +107,15 @@ DB_PASSWORD=secret
 ```bash
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed
+docker compose exec app php artisan storage:link
 docker compose exec app chown -R www-data:www-data storage bootstrap/cache
 ```
+
+| コマンド | 必要な理由 |
+|---------|-----------|
+| `db:seed` | 作品・カテゴリ・エリアのデータを入れる。ないと募集の作成フォームで選べず、募集を作れない。開発用のテストユーザー（test@example.com／password）と、ダミーの募集30件も入る |
+| `storage:link` | アップロードした写真を表示するため（public/storage → storage/app/public のリンクを作る） |
 
 ### 4. フロント（Vite）を起動する
 

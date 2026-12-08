@@ -1,69 +1,58 @@
 # oshi-tomo
 
+## 📝 プロジェクト概要
+
 推し活のおでかけ仲間を安心して見つけるためのアプリです。
 コラボカフェや写真撮影の募集を投稿し、推しや好きな活動が合う人とつながれます。
 
-## 誰のためのアプリか
+**公開URL:** 準備中（https://oshi-tomo.rabblog.com で公開予定）
+**設計書:** [docs/](docs/) フォルダ（要件定義書・設計書・ルーティング設計）
+
+### 誰のためのアプリか
 
 - **募集する人**：コラボカフェに行きたいけど、周りに同じ推しの友達がいない人
 - **募集を探す人**：同じ推しの人と出かけたいけど、知らない人に DM を送るのが苦手な人
 
 くわしくは [要件定義書のペルソナ](docs/requirements.md) を参照してください。
 
-## 主な機能（MVP：最初の提出 12/9 まで）
+## ✨ 主な機能
 
-| 機能 | 内容 | 教材の必須の機能 |
-|------|------|-----------------|
-| 会員登録・ログイン | 18歳以上の人だけ登録できる | ログイン・ログアウト（Breeze） |
-| 募集の投稿・一覧・詳細・編集・削除 | おでかけ・グッズ交換の募集 | 主要なデータの CRUD |
-| 自分の募集だけ編集・削除 | 他の人の募集は 403 | 権限管理（Policy） |
-| キーワード検索 | 推しキャラ・タイトルで募集を探す | 検索または絞り込み |
-| 写真アップロード | 募集に写真を1枚付ける | 画像アップロード |
-| 「行きたい！」ボタン | ページを再読み込みせずに参加希望を伝える | Ajax の操作 |
+- ✅ 会員登録・ログイン・ログアウト（18歳以上の人だけ登録できる）
+- ✅ 募集の投稿（タイトル・作品・推しキャラ・日時・エリア・写真など）・一覧表示・詳細表示
+- ✅ 募集の編集・削除（Policy で自分の募集のみ。他の人の募集は 403）
+- ✅ キーワード検索（作品名・推しキャラ・タイトル）
+- ✅ 写真のアップロード（1枚、5MB まで）
+- ✅ 「行きたい！」ボタン（Ajax、ページを再読み込みしない）
+- ✅ 一覧・詳細はログインしなくても見られる（どんなアプリか、登録する前に分かるようにするため）
 
-MVP の後に、プロフィール・絞り込み・本番環境へのデプロイ、そのあと Should・Could の機能（投稿・フォローなど）を作ります。
+## 🛠 技術スタック
 
-## 使用技術
+### バックエンド
+- PHP 8.2
+- Laravel 12.x（Laravel Breeze）
+- MySQL 8.4
 
-| 分類 | 技術 |
-|------|------|
-| バックエンド | PHP 8.2 / Laravel 12 / Laravel Breeze / MySQL 8.4 |
-| フロントエンド | Blade / Tailwind CSS / Alpine.js |
-| インフラ | Docker（開発）/ AWS：EC2 + Docker + RDS（本番） |
-| 開発ツール | GitHub Actions / PHPUnit / PHPStan / Figma / Claude Code |
+### フロントエンド
+- Blade（Laravel テンプレート）
+- Tailwind CSS
+- Alpine.js
+
+### インフラ
+- Docker（開発環境：nginx・PHP-FPM・MySQL・phpMyAdmin・Mailpit）
+- 本番環境：AWS（EC2 + Docker + RDS + GitHub Actions）
+- 写真の保存先：EC2 のディスク（storage）
+
+### 開発ツール
+- Git / GitHub（Issue・Projects・Pull Request）
+- GitHub Actions（PHP CS Fixer・PHPStan・PHPUnit、main へのマージで自動デプロイ）
+- PHPUnit / PHPStan（Larastan）/ PHP CS Fixer
+- Laravel Debugbar（N+1 の確認）
+- Figma（画面設計）
+- Claude Code
 
 選んだ理由は [技術選定資料](docs/06_tech-stack.md) を参照してください。
 
-## スケジュール
-
-| 期間 | 内容 |
-|------|------|
-| 11/20〜11/27（Week 18〜21） | 要件定義・設計・スプリント計画 |
-| 11/28〜12/9（Week 22〜24） | 実装（MVP） |
-| 12/9 | 最初の提出 |
-| 12/10〜 | 残りの機能・本番環境へのデプロイ |
-
-## ドキュメント
-
-| ドキュメント | 内容 |
-|-------------|------|
-| [要件定義書](docs/requirements.md) | ペルソナ・MVP・ユーザーストーリー・機能要件・非機能要件 |
-| [設計書の概要](docs/00_overview.md) | 設計書の一覧と、設計で決めたこと |
-| [画面設計](docs/01_screen-design/figma.md) | Figma のワイヤーフレーム（6画面）・画面遷移図 |
-| [DB設計](docs/02_database-design/table-definitions.md) | テーブル定義（12テーブル）・[ER図](docs/02_database-design/er-diagram.md) |
-| [ルーティング設計](docs/03_routing-design/routing.md) | 画面と URL・HTTP メソッドの一覧、Policy・Ajax のルート |
-| [見積もり](docs/04_estimation/workload.md) | 機能別の工数・[スケジュール](docs/04_estimation/schedule.md) |
-| [インフラ構成図](docs/05_infrastructure/infrastructure.md) | 本番（AWS）と開発（Docker）の構成 |
-| [技術選定資料](docs/06_tech-stack.md) | 使用技術とデプロイ先の選定理由 |
-| [スプリント計画](docs/sprint-plan.md) | 3週間のスプリントと日別の計画 |
-| [見積書](docs/estimate.md) | 架空のクライアント向けの見積書 |
-
-## リンク
-
-- 画面設計（Figma）：[oshi-tomo 画面設計](https://www.figma.com/design/Tku4M3QKBPlf8cIJ8SJPN7/oshi-tomo-%E7%94%BB%E9%9D%A2%E8%A8%AD%E8%A8%88?node-id=14-602&t=ytfOgcBFLJ78UEjM-1)
-- タスク管理（GitHub Projects）：[oshi-tomo のボード](https://github.com/users/remi-code-dev/projects/1)
-
-## 開発環境の起動手順
+## 📦 セットアップ方法
 
 Docker Desktop・Git・Node.js が入っている前提です。
 
@@ -71,7 +60,7 @@ Docker Desktop・Git・Node.js が入っている前提です。
 
 ```bash
 git clone https://github.com/remi-code-dev/oshi-tomo.git
-cd oshi-tomo
+cd oshi-tomo   # Laravel は src/、設計書は docs/ にある
 cp .env.example .env
 ```
 
@@ -143,3 +132,89 @@ npm run dev
 | PHPStan | `docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G` |
 | PHP CS Fixer（自動で直す） | `docker compose exec app vendor/bin/php-cs-fixer fix` |
 | コンテナを止める | `docker compose down` |
+
+## 📸 スクリーンショット
+
+スマートフォンで使うことを中心に作っています（PC では、スマートフォンの幅のまま中央に表示します）。
+
+| 募集一覧 | キーワード検索 | 募集詳細（「行きたい！」） | 募集の編集 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/index.png" width="200" alt="募集一覧"> | <img src="docs/screenshots/search.png" width="200" alt="キーワード検索"> | <img src="docs/screenshots/show.png" width="200" alt="募集詳細"> | <img src="docs/screenshots/edit.png" width="200" alt="募集の編集"> |
+
+※ 写真は、いらすとやの ONE PIECE のイラスト（集英社の許可を得て掲載されているもの）を使っています。
+
+## 💡 工夫した点
+
+1. **セキュリティ対策**
+   - CSRF 保護（フォームは `@csrf`、Ajax は `X-CSRF-TOKEN` ヘッダー）、XSS 対策（`{{ }}` でエスケープ）、SQL インジェクション対策（Eloquent・クエリビルダー）
+   - 写真のバリデーション（画像のみ、5MB まで）。nginx・PHP の上限も合わせて設定した
+   - 編集・削除は、画面のボタンを隠すだけでなく、コントローラーで `authorize()` を使って守る
+   - `user_id` はフォームから受け取らず、ログインしているユーザーから作る
+
+2. **安心して使えるための工夫**
+   - 18歳以上の人だけ登録できる（生年月日は外に出さない）
+   - 募集は誰でも見られるため、「待ち合わせ場所の詳細（駅名・店名）は書かない」という注意書きを、募集の作成・編集画面に出す
+   - 日時が過ぎた募集は、一覧に出さない
+
+3. **パフォーマンス**
+   - N+1 問題の解決（`with()`・`withCount()`）。Debugbar で SQL の回数を確認した
+
+4. **UI/UX**
+   - Figma で画面設計をしてから作った
+   - Tailwind CSS でスタイリング、カードは Blade コンポーネント（`x-recruitment-card`）
+   - 「行きたい！」は Alpine.js と fetch で、ページを再読み込みせずに切り替わる（通信中は二重に押せない）
+   - スマートフォンの幅に合わせた1列のレイアウト
+
+5. **コード品質**
+   - Policy で権限管理、FormRequest でバリデーションを分離
+   - Feature テスト 47件（CRUD・権限・「行きたい！」・検索・認証）
+   - GitHub Actions で、push のたびに PHP CS Fixer・PHPStan（レベル5）・PHPUnit を実行
+
+## 🚀 今後の拡張予定
+
+- [ ] プロフィールを書く・見る（#10）
+- [ ] 作品・カテゴリ・エリアで絞り込む（#20）
+- [ ] 「行きたい！」を押した人を見る（#11）
+- [ ] 推し・作品を登録する（#12）
+- [ ] 推し活の記録を投稿する・見る（#13）
+- [ ] 相手の年齢が自分と近いか知る（#14）
+- [ ] フォローする・相手との関係を見る（#15）
+- [ ] 迷惑なユーザーを通報する（#16）
+- [ ] 公式情報を見る（#17）
+- [ ] 載せてほしい作品をお問い合わせで送る（#18）
+
+タスクは [GitHub Projects のボード](https://github.com/users/remi-code-dev/projects/1) で管理しています。
+
+## 📚 ドキュメント
+
+| ドキュメント | 内容 |
+|-------------|------|
+| [要件定義書](docs/requirements.md) | ペルソナ・MVP・ユーザーストーリー・機能要件・非機能要件 |
+| [設計書の概要](docs/00_overview.md) | 設計書の一覧と、設計で決めたこと |
+| [画面設計](docs/01_screen-design/figma.md) | Figma のワイヤーフレーム（6画面）・画面遷移図 |
+| [DB設計](docs/02_database-design/table-definitions.md) | テーブル定義（12テーブル）・[ER図](docs/02_database-design/er-diagram.md) |
+| [ルーティング設計](docs/03_routing-design/routing.md) | 画面と URL・HTTP メソッドの一覧、Policy・Ajax のルート |
+| [見積もり](docs/04_estimation/workload.md) | 機能別の工数・[スケジュール](docs/04_estimation/schedule.md) |
+| [インフラ構成図](docs/05_infrastructure/infrastructure.md) | 本番（AWS）と開発（Docker）の構成 |
+| [技術選定資料](docs/06_tech-stack.md) | 使用技術とデプロイ先の選定理由 |
+| [スプリント計画](docs/sprint-plan.md) | 3週間のスプリントと日別の計画 |
+| [見積書](docs/estimate.md) | 架空のクライアント向けの見積書 |
+
+画面設計（Figma）：[oshi-tomo 画面設計](https://www.figma.com/design/Tku4M3QKBPlf8cIJ8SJPN7/oshi-tomo-%E7%94%BB%E9%9D%A2%E8%A8%AD%E8%A8%88?node-id=14-602&t=ytfOgcBFLJ78UEjM-1)
+
+## 📝 学習記録
+
+このプロジェクトは、techmeets の AI 駆動開発カリキュラム（6ヶ月）の集大成として作成しました。
+
+### 習得した技術
+- Laravel（MVC、認証、Eloquent ORM、Policy、FormRequest）
+- Docker（コンテナ化、マルチステージビルド）
+- Git / GitHub（バージョン管理、Issue・PR を使った開発の流れ）
+- AWS（EC2、RDS、S3）
+- CI/CD（GitHub Actions）
+- テスト（PHPUnit）
+- 設計（要件定義、Figma の画面設計、DB 設計、ルーティング設計）
+
+## 👤 作成者
+
+- GitHub: [@remi-code-dev](https://github.com/remi-code-dev)

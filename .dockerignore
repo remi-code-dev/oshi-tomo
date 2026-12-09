@@ -1,0 +1,53 @@
+# Git関連
+.git
+.gitignore
+
+# 設計書はイメージに含めない
+docs
+
+# 依存関係（**/ を付けると src/ など下の階層にも効く）
+**/node_modules
+**/vendor
+
+# 環境設定（src/.env も除外する）
+**/.env
+**/.env.*
+
+# テスト・開発ツール
+src/tests
+src/.phpunit.cache
+src/.php-cs-fixer.cache
+src/storage/logs/*
+src/storage/debugbar/*
+
+# 手元でアップロードした写真・セッション・キャッシュ・コンパイル済みの画面
+# （フォルダは必要なので、Git と同じく .gitignore だけは残す）
+src/storage/app/public/*
+!src/storage/app/public/.gitignore
+src/storage/app/private/*
+!src/storage/app/private/.gitignore
+src/storage/framework/cache/data/*
+!src/storage/framework/cache/data/.gitignore
+src/storage/framework/sessions/*
+!src/storage/framework/sessions/.gitignore
+src/storage/framework/testing/*
+!src/storage/framework/testing/.gitignore
+src/storage/framework/views/*
+!src/storage/framework/views/.gitignore
+
+# 手元で作られたLaravelのキャッシュ（開発用の部品の一覧が入っている）
+src/bootstrap/cache/*.php
+
+# ビルド成果物
+src/public/hot
+src/public/build
+# storage:link で手元に作ったリンク（本番の nginx は prod.conf の alias で写真を返す）
+src/public/storage
+
+# IDE
+.vscode
+.idea
+
+# その他
+README.md
+docker-compose.yml

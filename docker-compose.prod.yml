@@ -1,0 +1,52 @@
+# EC2（本番）用の設定。Week 16（ブログアプリ）の docker-compose.prod.yml をもとに作った
+# 使い方：EC2 のプロジェクト直下の .env に「COMPOSE_FILE=docker-compose.prod.yml」と書く
+# Docker Hub のイメージを使う。IMAGE_TAG でバージョンを切り替えられる（ロールバック用）
+#   例：IMAGE_TAG=abc1234 docker compose -f docker-compose.prod.yml up -d
+# DB は RDS を使うため、db・phpmyadmin は含めない
+# メールは MAIL_MAILER=log でログに書き出すため、mailpit も含めない
+# キャッシュ・セッションは DB を使うため、redis も含めない
+services:
+  # PHP-FPM（アプリケーション）
+  app:
+    image: remicodedev/oshi-tomo:${IMAGE_TAG:-latest}
+    restart: always
+    env_file:
+      - .env.production        # APP_KEY・DB_HOST（RDS）などはここに書く（Git にはコミットしない）
+    environment:
+      - LOG_CHANNEL=stderr     # Laravel のログを Docker に渡して、nginx のログと一緒に管理する
+    volumes:
+      - storage:/var/www/html/storage   # アップロードした写真もここに入る（コンテナを作り直しても消えない）
+    logging: &default-logging
+      driver: "json-file"
+      options:
+        max-size: "10m"        # 1ファイル10MBまで
+        max-file: "3"          # 3ファイルまで（古いものから消える）
+    networks:
+      - app-network
+
+  # Nginx（Web サーバー）
+  # EC2 上の Nginx（HTTPS・certbot）から 127.0.0.1:8001 に転送される
+  # ブログアプリが 8000 を使っているので、8001 にする
+  # public/ はイメージ（oshi-tomo-web）に入っている
+  nginx:
+    image: remicodedev/oshi-tomo-web:${IMAGE_TAG:-latest}
+    restart: always
+    ports:
+      - "127.0.0.1:8001:80"
+    volumes:
+      - ./docker/nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      # 写真を返すため、app と同じ storage をつなぐ（nginx は読むだけなので :ro）
+      - storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+    logging: *default-logging  # app と同じログの設定を使う
+    networks:
+      - app-network
+
+volumes:
+  storage:
+
+# 仮想ネットワーク（同じネットワーク内のコンテナはサービス名で通信できる）
+networks:
+  app-network:
+    driver: bridge

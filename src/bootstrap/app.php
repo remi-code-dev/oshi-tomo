@@ -11,7 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // EC2 の Nginx（リバースプロキシ）から転送されたリクエストを信頼する
+        // （ないと HTTPS で受けても http:// の URL が作られ、CSS・JS が読み込まれない）
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

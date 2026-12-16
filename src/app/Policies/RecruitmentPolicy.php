@@ -33,4 +33,12 @@ class RecruitmentPolicy
     {
         return $user->id !== $recruitment->user_id;
     }
+
+    /**
+     * 一緒に行く人を選べるのは、募集した本人だけ
+     */
+    public function selectMember(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id === $recruitment->user_id;
+    }
 }

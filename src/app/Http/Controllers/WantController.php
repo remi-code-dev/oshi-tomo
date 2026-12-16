@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\WantStatus;
+use App\Http\Requests\UpdateWantRequest;
 use App\Models\Recruitment;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WantController extends Controller
 {
@@ -22,5 +28,48 @@ class WantController extends Controller
             'wanted' => count($result['attached']) > 0, // 今回「追加」されたら true
             'count' => $recruitment->wantedUsers()->count(),
         ]);
+    }
+
+    /**
+     * 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す。Issue #11）
+     */
+    public function update(UpdateWantRequest $request, Recruitment $recruitment, User $user): RedirectResponse
+    {
+        $this->authorize('selectMember', $recruitment); // 募集した本人でなければ 403
+
+        $status = WantStatus::from($request->validated('status'));
+
+        DB::transaction(function () use ($recruitment, $user, $status) {
+            // 募集の行をロックする（この処理が終わるまで、同じ募集のほかの承認は待つ）
+            // ロックしないと、同時に2回承認したときに、どちらも「まだ空きがある」と判断して人数を超えてしまう
+            $locked = Recruitment::whereKey($recruitment->id)->lockForUpdate()->firstOrFail();
+
+            // 「行きたい！」を押していない人は選べない（404）
+            $locked->wantedUsers()->findOrFail($user->id);
+
+            if ($status === WantStatus::Approved) {
+                // ほかに承認した人の数（募集人数は、自分のほかに何人か）
+                $approvedCount = $locked->wantedUsers()
+                    ->wherePivot('status', WantStatus::Approved->value)
+                    ->whereKeyNot($user->id)
+                    ->count();
+
+                if ($approvedCount >= $locked->capacity) {
+                    throw ValidationException::withMessages([
+                        'status' => '募集人数に達しています。承認するには、ほかの人の承認を取り消してください。',
+                    ]);
+                }
+            }
+
+            $locked->wantedUsers()->updateExistingPivot($user->id, ['status' => $status->value]);
+        });
+
+        $message = match ($status) {
+            WantStatus::Approved => $user->name.' さんを承認しました。',
+            WantStatus::Declined => $user->name.' さんを見送りにしました。',
+            WantStatus::Pending => $user->name.' さんを返事待ちに戻しました。',
+        };
+
+        return redirect()->route('recruitments.show', $recruitment)->with('success', $message);
     }
 }

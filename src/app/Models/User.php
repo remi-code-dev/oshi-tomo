@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Gender;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,6 +29,8 @@ class User extends Authenticatable
         'birthday',
         'oshi_character',
         'bio',
+        'gender',
+        'x_username',
     ];
 
     /**
@@ -40,6 +43,8 @@ class User extends Authenticatable
         'remember_token',
         // 生年月日は他のユーザーに表示しない（Issue #3 の受け入れ条件）
         'birthday',
+        // X は一緒に行く人に選ばれた人にだけ見せる（Issue #10・#11）。JSON などに勝手に出ないようにする
+        'x_username',
     ];
 
     /**
@@ -53,7 +58,17 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'birthday' => 'date',
+            'gender' => Gender::class, // DB の 'female' などを Gender::Female などに変える
         ];
+    }
+
+    /**
+     * X のプロフィールの URL（登録していなければ null）
+     * 保存するのはユーザー名だけにして、URL はここで組み立てる（ほかのサイトへのリンクを置かれないように）
+     */
+    public function xUrl(): ?string
+    {
+        return $this->x_username ? 'https://x.com/'.$this->x_username : null;
     }
 
     /**

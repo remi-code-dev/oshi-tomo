@@ -18,6 +18,15 @@ class User extends Authenticatable
     use Notifiable;
 
     /**
+     * 作った直後（DB から読み直す前）の初期値。DB の初期値（no_answer）と合わせる
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'gender' => 'no_answer',
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>

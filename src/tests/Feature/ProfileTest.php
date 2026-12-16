@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Gender;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -30,6 +31,10 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'oshi_character' => 'ゾロ',
+                'bio' => 'コラボカフェによく行きます',
+                'gender' => 'female',
+                'x_username' => '@oshi_tomo', // 先頭の @ は取り除いて保存される
             ]);
 
         $response
@@ -41,6 +46,25 @@ class ProfileTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+        $this->assertSame('ゾロ', $user->oshi_character);
+        $this->assertSame('コラボカフェによく行きます', $user->bio);
+        $this->assertSame(Gender::Female, $user->gender);
+        $this->assertSame('oshi_tomo', $user->x_username);
+    }
+
+    public function test_profile_rejects_invalid_gender_and_x_username(): void
+    {
+        $user = User::factory()->create();
+
+        $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Test User',
+                'email' => $user->email,
+                'gender' => 'unknown',                 // 4つ以外
+                'x_username' => 'https://evil.example', // URL は入れられない
+            ])
+            ->assertSessionHasErrors(['gender', 'x_username']);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
@@ -52,6 +76,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => $user->email,
+                'gender' => 'no_answer',
             ]);
 
         $response

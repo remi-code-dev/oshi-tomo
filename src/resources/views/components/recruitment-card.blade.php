@@ -14,7 +14,13 @@
     </div>
 
     <div class="min-w-0 flex-1">
-        <h2 class="truncate font-bold text-gray-900">{{ $recruitment->title }}</h2>
+        <h2 class="truncate font-bold text-gray-900">
+            {{-- 日時が過ぎた募集（プロフィールの募集一覧で出る）には「終了」を付ける --}}
+            @if ($recruitment->event_at->isPast())
+                <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">終了</span>
+            @endif
+            {{ $recruitment->title }}
+        </h2>
         <p class="mt-1 truncate text-xs text-gray-600">
             {{ $recruitment->work->name }}
             @if ($recruitment->oshi_character)

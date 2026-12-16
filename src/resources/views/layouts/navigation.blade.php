@@ -6,8 +6,8 @@
 
         <div class="flex items-center gap-4 text-sm">
             @auth
-                {{-- プロフィール画面（#10）ができるまでは、Breeze のプロフィール編集へ --}}
-                <a href="{{ route('profile.edit') }}" class="font-medium text-gray-700 hover:text-pink-500">マイページ</a>
+                {{-- 自分のプロフィール（#10）。編集は、プロフィールの「プロフィールを編集」ボタンから --}}
+                <a href="{{ route('users.show', auth()->user()) }}" class="font-medium text-gray-700 hover:text-pink-500">マイページ</a>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

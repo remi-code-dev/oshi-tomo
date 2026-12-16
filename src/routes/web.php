@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\WantController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,5 +24,8 @@ Route::middleware('auth')->group(function () {
 
 // 募集の一覧・詳細は、ログインしていなくても見られる
 Route::resource('recruitments', RecruitmentController::class)->only(['index', 'show']);
+
+// プロフィールも、ログインしていなくても見られる（Issue #10）
+Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
 
 require __DIR__.'/auth.php';

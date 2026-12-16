@@ -15,11 +15,13 @@
         <div class="px-4">
             <h1 class="mt-4 text-xl font-bold text-gray-900">{{ $recruitment->title }}</h1>
 
-            {{-- 募集した人（プロフィール画面（#10）ができたらリンクにする） --}}
-            <div class="mt-3 flex items-center gap-2 border-b border-gray-200 pb-3">
+            {{-- 募集した人。押すとプロフィール（#10）へ --}}
+            <a href="{{ route('users.show', $recruitment->user) }}"
+               class="mt-3 flex items-center gap-2 border-b border-gray-200 pb-3 hover:opacity-80">
                 <div class="h-8 w-8 rounded-full bg-gray-200"></div>
-                <span class="text-sm font-medium text-gray-800">{{ $recruitment->user->name }}</span>
-            </div>
+                <span class="text-sm font-medium text-gray-800 underline decoration-gray-300">{{ $recruitment->user->name }}</span>
+                <span class="ml-auto text-xs text-gray-400">プロフィールを見る ›</span>
+            </a>
 
             <dl class="mt-3 grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
                 <dt class="text-gray-500">作品</dt>

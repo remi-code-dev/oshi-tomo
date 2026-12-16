@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\WantStatus;
 use App\Http\Requests\StoreRecruitmentRequest;
 use App\Http\Requests\UpdateRecruitmentRequest;
 use App\Models\Category;
@@ -80,11 +81,16 @@ class RecruitmentController extends Controller
         $recruitment->load(['user', 'work', 'category', 'prefecture'])
             ->loadCount('wantedUsers'); // 「行きたい！」の数（wanted_users_count）
 
-        // 今見ている人が「行きたい！」を押しているか（ログインしていなければ false）
-        $isWanted = $request->user() !== null
-            && $recruitment->wantedUsers()->whereKey($request->user()->id)->exists();
+        // 今見ている人の「行きたい！」への返事（押していない・ログインしていないなら null）
+        $myWant = $request->user()?->wantedRecruitments()->find($recruitment->id);
+        $myStatus = $myWant ? WantStatus::from($myWant->pivot->getAttribute('status')) : null;
 
-        return view('recruitments.show', compact('recruitment', 'isWanted'));
+        // 「行きたい！」を押した人の一覧は、募集した本人にだけ渡す（Issue #11）。押した順
+        $wantedUsers = $request->user()?->can('selectMember', $recruitment)
+            ? $recruitment->wantedUsers()->orderByPivot('created_at')->get()
+            : collect();
+
+        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers'));
     }
 
     /**

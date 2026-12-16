@@ -163,4 +163,44 @@ class WantTest extends TestCase
 
         $this->assertDatabaseHas('recruitment_user', ['user_id' => $user->id, 'status' => 'pending']);
     }
+
+    public function test_only_owner_sees_wanted_users(): void
+    {
+        $recruitment = Recruitment::factory()->create();
+        $user = User::factory()->create(['name' => '行きたい花子']);
+        $recruitment->wantedUsers()->attach($user);
+        $url = route('recruitments.show', $recruitment);
+
+        // ログインしていない人・ほかの人には、誰が押したか見えない
+        $this->get($url)->assertDontSee('行きたい花子');
+        $this->actingAs(User::factory()->create())->get($url)->assertDontSee('行きたい花子');
+
+        // 募集した本人には、名前・プロフィールへのリンク・ボタンが見える
+        $this->actingAs($recruitment->user)->get($url)
+            ->assertSee('行きたい花子')
+            ->assertSee(route('users.show', $user))
+            ->assertSee('承認</button>', false)
+            ->assertSee('見送り</button>', false);
+    }
+
+    public function test_reply_is_shown_only_to_the_user(): void
+    {
+        $recruitment = Recruitment::factory()->create();
+        [$approved, $declined, $other] = User::factory()->count(3)->create()->all();
+        $recruitment->wantedUsers()->attach($approved, ['status' => 'approved']);
+        $recruitment->wantedUsers()->attach($declined, ['status' => 'declined']);
+        $url = route('recruitments.show', $recruitment);
+
+        $this->actingAs($approved)->get($url)
+            ->assertSee('一緒に行く人に選ばれました')
+            ->assertDontSee('ご縁がありませんでした');
+
+        $this->actingAs($declined)->get($url)
+            ->assertSee('ご縁がありませんでした')
+            ->assertDontSee('一緒に行く人に選ばれました');
+
+        $this->actingAs($other)->get($url)
+            ->assertDontSee('ご縁がありませんでした')
+            ->assertDontSee('一緒に行く人に選ばれました');
+    }
 }

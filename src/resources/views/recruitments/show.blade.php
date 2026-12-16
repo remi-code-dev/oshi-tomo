@@ -66,11 +66,13 @@
                             fetch で POST → WantController が JSON {wanted, count} を返す → 表示を切り替える
                         --}}
                         <div x-data="{
-                            wanted: {{ $isWanted ? 'true' : 'false' }},
+                            wanted: {{ $myStatus ? 'true' : 'false' }},
+                            status: @js($myStatus?->value), // 返事（pending・approved・declined。押していなければ null）
                             count: {{ $recruitment->wanted_users_count }},
                             loading: false,
                             async toggle() {
                                 if (this.loading) return; // 通信中は押せない（二重送信を防ぐ）
+                                if (this.status === 'approved' && !confirm('取り消すと、承認も取り消されます。よろしいですか？')) return;
                                 this.loading = true;
                                 try {
                                     const res = await fetch('{{ route('recruitments.want', $recruitment) }}', {
@@ -83,6 +85,7 @@
                                     if (!res.ok) throw new Error(res.status);
                                     const data = await res.json();
                                     this.wanted = data.wanted;
+                                    this.status = data.wanted ? 'pending' : null; // 押し直すと返事待ちから始まる
                                     this.count = data.count;
                                 } catch (e) {
                                     alert('通信に失敗しました。もう一度お試しください。');
@@ -97,12 +100,27 @@
                                 <span x-text="wanted ? '♥ 行きたい！済み' : '♡ 行きたい！'"></span>
                                 （<span x-text="count"></span>）
                             </button>
+
+                            {{-- 返事の表示（Issue #11）。押した本人にだけ見える --}}
+                            <p x-show="status === 'pending'" @if ($myStatus !== \App\Enums\WantStatus::Pending) style="display: none" @endif
+                               class="mt-3 text-center text-sm text-gray-500">募集した人の返事を待っています</p>
+
+                            @if ($myStatus === \App\Enums\WantStatus::Approved)
+                                <p x-show="status === 'approved'"
+                                   class="mt-3 rounded-md bg-pink-50 px-4 py-3 text-center text-sm font-bold text-pink-700">🎉 一緒に行く人に選ばれました！</p>
+                            @elseif ($myStatus === \App\Enums\WantStatus::Declined)
+                                <div x-show="status === 'declined'" class="mt-3 rounded-md bg-gray-50 px-4 py-3 text-center text-sm text-gray-600">
+                                    <p>今回はご縁がありませんでした。ほかの募集も見てみませんか？</p>
+                                    <a href="{{ route('recruitments.index') }}" class="mt-1 inline-block font-bold text-pink-600 underline hover:text-pink-700">募集の一覧を見る</a>
+                                </div>
+                            @endif
                         </div>
                     @else
                         {{-- 自分の募集：件数だけ表示する（押せない） --}}
                         <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-600">
                             ♡ 行きたい！（{{ $recruitment->wanted_users_count }}）
                         </p>
+                        @include('recruitments._wanted-users')
                     @endcan
                 @endguest
             </div>

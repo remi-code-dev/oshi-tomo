@@ -87,4 +87,33 @@ class UserProfileTest extends TestCase
         $this->get(route('recruitments.show', $recruitment))
             ->assertSee(route('users.show', $recruitment->user));
     }
+
+    public function test_x_is_shown_to_each_other_only_while_approved(): void
+    {
+        $owner = User::factory()->create(['x_username' => 'owner_x']);
+        [$member, $member2] = User::factory()->count(2)->sequence(
+            ['x_username' => 'member_x'],
+            ['x_username' => 'member2_x'],
+        )->create()->all();
+        $recruitment = Recruitment::factory()->for($owner)->create();
+        $recruitment->wantedUsers()->attach([$member->id, $member2->id]);
+
+        // 返事待ちのあいだは、お互いに見えない
+        $this->actingAs($owner)->get(route('users.show', $member))->assertDontSee('member_x');
+        $this->actingAs($member)->get(route('users.show', $owner))->assertDontSee('owner_x');
+
+        // 承認すると、お互いに見える
+        $recruitment->wantedUsers()->updateExistingPivot($member->id, ['status' => 'approved']);
+        $recruitment->wantedUsers()->updateExistingPivot($member2->id, ['status' => 'approved']);
+        $this->actingAs($owner)->get(route('users.show', $member))->assertSee('https://x.com/member_x');
+        $this->actingAs($member)->get(route('users.show', $owner))->assertSee('https://x.com/owner_x');
+
+        // 同じ募集で承認された人どうしには見えない
+        $this->actingAs($member)->get(route('users.show', $member2))->assertDontSee('member2_x');
+
+        // 見送りに変えると、また見えなくなる
+        $recruitment->wantedUsers()->updateExistingPivot($member->id, ['status' => 'declined']);
+        $this->actingAs($owner)->get(route('users.show', $member))->assertDontSee('member_x');
+        $this->actingAs($member)->get(route('users.show', $owner))->assertDontSee('owner_x');
+    }
 }

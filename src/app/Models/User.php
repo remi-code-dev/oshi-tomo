@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Gender;
+use App\Enums\WantStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -98,5 +99,16 @@ class User extends Authenticatable
     public function wantedRecruitments(): BelongsToMany
     {
         return $this->belongsToMany(Recruitment::class)->withPivot('status')->withTimestamps();
+    }
+
+    /**
+     * 自分の募集で、相手を「一緒に行く人」に承認しているか
+     */
+    public function hasApproved(User $other): bool
+    {
+        return $other->wantedRecruitments()
+            ->where('recruitments.user_id', $this->id)
+            ->wherePivot('status', WantStatus::Approved->value)
+            ->exists();
     }
 }

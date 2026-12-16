@@ -18,13 +18,13 @@
             <dt class="text-gray-500">推しキャラ</dt>
             <dd class="text-gray-900">{{ $user->oshi_character ?? '未登録' }}</dd>
 
-            {{-- X は、一緒に行く人に選ばれた人にだけ見せる（選ぶ機能は #11 で作る）。今は自分にだけ表示する --}}
-            @if ($isMe && $user->xUrl())
+            {{-- X は、本人と、一緒に行く人（承認した人・承認された人）にだけ見せる（UserPolicy の viewX。Issue #11） --}}
+            @if ($user->xUrl() && auth()->user()?->can('viewX', $user))
                 <dt class="text-gray-500">X</dt>
                 <dd>
                     <a href="{{ $user->xUrl() }}" target="_blank" rel="noopener noreferrer"
                        class="text-indigo-600 underline hover:text-indigo-800">{{ '@'.$user->x_username }}</a>
-                    <span class="ml-1 text-xs text-gray-400">（自分にだけ表示）</span>
+                    <span class="ml-1 text-xs text-gray-400">（{{ $isMe ? '自分と、一緒に行く人にだけ表示' : '一緒に行く人にだけ表示' }}）</span>
                 </dd>
             @endif
         </dl>

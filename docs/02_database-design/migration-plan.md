@@ -31,6 +31,22 @@
 
 ※ 0 は Laravel・Breeze が最初から用意するマイグレーション。cache・jobs などのテーブルも一緒に作られる
 
+### ブラッシュアップで追加したマイグレーション
+
+本番にデプロイした後なので、作成済みのマイグレーションは書き換えず、新しいマイグレーションを追加する。
+
+| マイグレーション | 内容 | Issue | 作った時期 |
+|------------------|------|-------|-----------|
+| add_gender_and_x_username_to_users_table | users に gender・x_username を追加 | #10 | ブラッシュアップ1（12/16） |
+
+```php
+Schema::table('users', function (Blueprint $table) {
+    // 今いるユーザーは選んでいないので、最初は「答えない」にする
+    $table->string('gender', 20)->default('no_answer')->after('bio');
+    $table->string('x_username', 15)->nullable()->after('gender');
+});
+```
+
 ## 各マイグレーションの内容
 
 ### 1. add_profile_columns_to_users_table

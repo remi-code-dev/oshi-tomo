@@ -49,6 +49,8 @@ erDiagram
         date birthday
         varchar oshi_character
         text bio
+        varchar gender
+        varchar x_username
         varchar remember_token
         timestamp created_at
         timestamp updated_at

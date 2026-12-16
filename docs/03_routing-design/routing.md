@@ -31,6 +31,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の更新 | PUT | /recruitments/{recruitment} | recruitments.update | RecruitmentController@update | 必要 | 自分の募集だけ | Must |
 | 募集の削除 | DELETE | /recruitments/{recruitment} | recruitments.destroy | RecruitmentController@destroy | 必要 | 自分の募集だけ | Must |
 | 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外 | Must |
+| 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す） | PATCH | /recruitments/{recruitment}/wants/{user} | recruitments.wants.update | WantController@update | 必要 | 自分の募集だけ | Must |
 
 ### 投稿（F-10）
 
@@ -97,10 +98,19 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 |--------|---------|--------|
 | RecruitmentPolicy | update / delete | 募集の user_id がログイン中のユーザーと同じとき |
 | RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない） |
+| RecruitmentPolicy | selectMember | 募集の user_id がログイン中のユーザーと同じとき（一緒に行く人を選ぶ・押した人の一覧を見る） |
 | PostPolicy | update / delete | 投稿の user_id がログイン中のユーザーと同じとき |
+| UserPolicy | viewX | 本人か、どちらかの募集で承認した・承認された相手のとき（X を見る） |
 | UserPolicy | follow / report | 相手がログイン中のユーザー自身ではないとき |
 
 - プロフィールの編集（`/profile`）は URL に ID がなく、ログイン中のユーザー自身のデータだけを扱うため、他人のプロフィールは編集できない（Breeze の仕組み）
+
+### 一緒に行く人を選ぶルール（PATCH /recruitments/{recruitment}/wants/{user}）
+
+- 送る値は `status`（`approved`／`declined`／`pending`）だけ。それ以外はエラーにする
+- 「行きたい！」を押していない人を選ぼうとしたときは 404 を返す
+- 承認できるのは募集人数まで。募集人数は「自分のほかに何人か」とする（2人なら、2人まで承認できる）
+- 同時に承認しても人数を超えないように、募集の行をロックしてから人数を数える
 
 ### Ajax で呼ぶルート（JSON を返す）
 
@@ -138,6 +148,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 |------|--------|
 | 募集一覧 | 日時が過ぎた募集は表示しない。新着順 |
 | 募集の詳細 | 「行きたい！」を押した人の一覧（F-08）は、募集した本人にだけ表示する |
+| 募集の詳細 | 返事（返事待ち・選ばれた・ご縁がなかった）は、「行きたい！」を押した本人にだけ表示する |
+| プロフィール | X は、本人と、一緒に行く人（承認した人・承認された人）にだけ表示する。承認を取り消すと見えなくなる |
 | プロフィール | その人の募集（過去の募集も含む）と投稿を表示する |
 | プロフィール | 「あなたの年齢 ±○歳」（F-14）と相手との関係（F-15）は、ログインしているときだけ表示する |
 | 募集の作成・編集 | 「待ち合わせ場所の詳細（駅名・店名）は書かないでください」と注意書きを表示する（誰でも見られるため） |
@@ -151,6 +163,7 @@ Route::redirect('/', '/recruitments');
 Route::middleware('auth')->group(function () {
     Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
+    Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
 
     Route::resource('posts', PostController::class)->except(['index', 'show']);
 
@@ -183,7 +196,7 @@ require __DIR__.'/auth.php';
 | F-05 募集の検索・絞り込み | US-08, US-09 | recruitments.index（パラメータ） |
 | F-06 写真アップロード | US-05 | recruitments.store / update |
 | F-07 「行きたい！」 | US-10 | recruitments.want（Ajax） |
-| F-08 「行きたい！」を押した人の一覧 | US-11 | recruitments.show（募集した本人にだけ表示） |
+| F-08 「行きたい！」を押した人の一覧・一緒に行く人を選ぶ | US-11 | recruitments.show（募集した本人にだけ表示）, recruitments.wants.update |
 | F-09 推しの登録 | US-13 | profile.edit, profile.update |
 | F-10 投稿 | US-16, US-17 | posts.*（7つ） |
 | F-11 通報 | US-12 | users.reports.create / store |

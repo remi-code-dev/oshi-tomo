@@ -38,12 +38,18 @@
 | マイグレーション | 内容 | Issue | 作った時期 |
 |------------------|------|-------|-----------|
 | add_gender_and_x_username_to_users_table | users に gender・x_username を追加 | #10 | ブラッシュアップ1（12/16） |
+| add_status_to_recruitment_user_table | recruitment_user に status を追加 | #11 | ブラッシュアップ1（12/16） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
     // 今いるユーザーは選んでいないので、最初は「答えない」にする
     $table->string('gender', 20)->default('no_answer')->after('bio');
     $table->string('x_username', 15)->nullable()->after('gender');
+});
+
+Schema::table('recruitment_user', function (Blueprint $table) {
+    // 今ある「行きたい！」はまだ返事をしていないので、最初は「返事待ち」にする
+    $table->string('status', 20)->default('pending')->after('user_id');
 });
 ```
 

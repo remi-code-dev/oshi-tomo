@@ -83,6 +83,6 @@ class Recruitment extends Model
      */
     public function wantedUsers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class)->withPivot('status')->withTimestamps();
     }
 }

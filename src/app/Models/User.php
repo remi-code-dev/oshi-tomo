@@ -97,6 +97,6 @@ class User extends Authenticatable
      */
     public function wantedRecruitments(): BelongsToMany
     {
-        return $this->belongsToMany(Recruitment::class)->withTimestamps();
+        return $this->belongsToMany(Recruitment::class)->withPivot('status')->withTimestamps();
     }
 }

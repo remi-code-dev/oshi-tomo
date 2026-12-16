@@ -101,6 +101,7 @@
             <option value="{{ $i }}" @selected(old('capacity', $recruitment?->capacity ?? 2) == $i)>{{ $i }}人</option>
         @endfor
     </select>
+    <p class="mt-1 text-xs text-gray-500">自分のほかに、一緒に行きたい人の数です</p>
     <x-input-error :messages="$errors->get('capacity')" class="mt-2" />
 </div>
 

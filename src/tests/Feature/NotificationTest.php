@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\WantStatus;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\RecruitmentWanted;
@@ -115,5 +116,63 @@ class NotificationTest extends TestCase
 
         $this->assertModelMissing($user);
         $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_bell_shows_unread_count_and_list_marks_as_read(): void
+    {
+        $recruitment = Recruitment::factory()->create(['title' => 'コラボカフェに行こう']);
+        $owner = $recruitment->user;
+        $user = User::factory()->create(['name' => '行きたい花子']);
+
+        // 通知がなくても 🔔 は出る（数は出ない）
+        $this->actingAs($owner)->get(route('recruitments.index'))
+            ->assertSee('🔔')
+            ->assertDontSee('まだ見ていない通知');
+
+        $this->actingAs($user)->postJson(route('recruitments.want', $recruitment));
+
+        // 届いたら、まだ見ていない数が出る
+        $this->actingAs($owner->fresh())->get(route('recruitments.index'))->assertSee('まだ見ていない通知 1件');
+
+        // 一覧を開くと、色が付いて表示され、募集へのリンクがある。開いたら「見た」になる
+        $this->get(route('notifications.index'))
+            ->assertSee('行きたい花子さんが「コラボカフェに行こう」に「行きたい！」を押しました')
+            ->assertSee(route('recruitments.show', $recruitment))
+            ->assertSee('bg-pink-50')
+            ->assertDontSee('まだ見ていない通知');
+        $this->assertSame(0, $owner->unreadNotifications()->count());
+
+        // もう一度開いても、過去の通知として残っている（色は付かない）
+        $this->get(route('notifications.index'))
+            ->assertSee('行きたい花子さん')
+            ->assertDontSee('bg-pink-50');
+    }
+
+    public function test_reply_messages_are_shown_in_list(): void
+    {
+        $user = User::factory()->create();
+        $approved = Recruitment::factory()->create(['title' => '選ばれた募集']);
+        $declined = Recruitment::factory()->create(['title' => '見送りの募集']);
+        $user->notify(new WantReplied($approved, WantStatus::Approved));
+        $user->notify(new WantReplied($declined, WantStatus::Declined));
+
+        $this->actingAs($user)->get(route('notifications.index'))
+            ->assertSee('「選ばれた募集」で、一緒に行く人に選ばれました！')
+            ->assertSee('「見送りの募集」は、今回はご縁がありませんでした');
+    }
+
+    public function test_only_own_notifications_are_shown(): void
+    {
+        $user = User::factory()->create();
+        $user->notify(new WantReplied(Recruitment::factory()->create(['title' => 'ひみつの募集']), WantStatus::Approved));
+
+        // ログインしていない人は、ログイン画面へ
+        $this->get(route('notifications.index'))->assertRedirect(route('login'));
+
+        // ほかの人には見えず、「見た」にもならない
+        $this->actingAs(User::factory()->create())->get(route('notifications.index'))
+            ->assertDontSee('ひみつの募集')
+            ->assertSee('まだ通知はありません。');
+        $this->assertSame(1, $user->unreadNotifications()->count());
     }
 }

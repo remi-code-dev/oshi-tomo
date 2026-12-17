@@ -6,6 +6,8 @@ use App\Enums\WantStatus;
 use App\Http\Requests\UpdateWantRequest;
 use App\Models\Recruitment;
 use App\Models\User;
+use App\Notifications\RecruitmentWanted;
+use App\Notifications\WantReplied;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,11 +23,30 @@ class WantController extends Controller
     {
         $this->authorize('want', $recruitment); // 自分の募集なら 403
 
-        // 押していなければ追加、押していれば取り消す（attach と detach を1回で切り替える）
-        $result = $recruitment->wantedUsers()->toggle($request->user()->id);
+        $user = $request->user();
+
+        $wanted = DB::transaction(function () use ($recruitment, $user) {
+            // 押していなければ追加、押していれば取り消す（attach と detach を1回で切り替える）
+            $result = $recruitment->wantedUsers()->toggle($user->id);
+            $wanted = count($result['attached']) > 0; // 今回「追加」されたら true
+
+            if ($wanted) {
+                $recruitment->user->notify(new RecruitmentWanted($recruitment, $user));
+            } else {
+                // 取り消したら、募集した人への通知と、自分に届いた返事の通知も消す
+                $recruitment->user->notifications()
+                    ->where('type', RecruitmentWanted::class)
+                    ->where('data->recruitment_id', $recruitment->id)
+                    ->where('data->user_id', $user->id)
+                    ->delete();
+                $this->deleteReplyNotification($recruitment, $user);
+            }
+
+            return $wanted;
+        });
 
         return response()->json([
-            'wanted' => count($result['attached']) > 0, // 今回「追加」されたら true
+            'wanted' => $wanted,
             'count' => $recruitment->wantedUsers()->count(),
         ]);
     }
@@ -45,7 +66,12 @@ class WantController extends Controller
             $locked = Recruitment::whereKey($recruitment->id)->lockForUpdate()->firstOrFail();
 
             // 「行きたい！」を押していない人は選べない（404）
-            $locked->wantedUsers()->findOrFail($user->id);
+            $wantedUser = $locked->wantedUsers()->findOrFail($user->id);
+
+            // もう同じ返事になっていれば何もしない（同じ通知を2回送らない）
+            if ($wantedUser->pivot->getAttribute('status') === $status->value) {
+                return;
+            }
 
             if ($status === WantStatus::Approved) {
                 // ほかに承認した人の数（募集人数は、自分のほかに何人か）
@@ -62,6 +88,12 @@ class WantController extends Controller
             }
 
             $locked->wantedUsers()->updateExistingPivot($user->id, ['status' => $status->value]);
+
+            // 前の返事の通知を消してから、新しい返事を知らせる（返事待ちに戻したときは消すだけ）
+            $this->deleteReplyNotification($locked, $user);
+            if ($status !== WantStatus::Pending) {
+                $user->notify(new WantReplied($locked, $status));
+            }
         });
 
         $message = match ($status) {
@@ -71,5 +103,16 @@ class WantController extends Controller
         };
 
         return redirect()->route('recruitments.show', $recruitment)->with('success', $message);
+    }
+
+    /**
+     * 返事（承認・見送り）の通知を消す
+     */
+    private function deleteReplyNotification(Recruitment $recruitment, User $user): void
+    {
+        $user->notifications()
+            ->where('type', WantReplied::class)
+            ->where('data->recruitment_id', $recruitment->id)
+            ->delete();
     }
 }

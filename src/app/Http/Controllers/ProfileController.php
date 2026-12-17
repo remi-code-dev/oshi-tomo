@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
@@ -49,6 +50,12 @@ class ProfileController extends Controller
         $user = $request->user();
 
         Auth::logout();
+
+        // 通知には外部キーがなく自動で消えないため、関係する通知も消す（Issue #32）
+        // 自分あての通知・自分の名前が入った通知・自分の募集の通知
+        $user->notifications()->delete();
+        DatabaseNotification::where('data->user_id', $user->id)->delete();
+        DatabaseNotification::whereIn('data->recruitment_id', $user->recruitments()->pluck('id'))->delete();
 
         $user->delete();
 

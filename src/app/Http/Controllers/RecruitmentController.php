@@ -11,6 +11,7 @@ use App\Models\Recruitment;
 use App\Models\Work;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -137,6 +138,9 @@ class RecruitmentController extends Controller
         if ($recruitment->image_path) {
             Storage::disk('public')->delete($recruitment->image_path);
         }
+
+        // 通知には外部キーがなく自動で消えないため、この募集の通知も消す（押すと 404 になるのを防ぐ）
+        DatabaseNotification::where('data->recruitment_id', $recruitment->id)->delete();
 
         $recruitment->delete();
 

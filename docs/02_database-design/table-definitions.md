@@ -48,6 +48,8 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | birthday | DATE | NO | - | 生年月日（他のユーザーには非表示） |
 | oshi_character | VARCHAR(50) | YES | NULL | 推しキャラ（任意） |
 | bio | TEXT | YES | NULL | 自己紹介・好きな活動（任意） |
+| gender | VARCHAR(20) | NO | no_answer | 性別（female・male・other・no_answer）。「答えない」（no_answer）はプロフィールに表示しない（ブラッシュアップ1・#10 で追加） |
+| x_username | VARCHAR(15) | YES | NULL | X のユーザー名（任意）。一緒に行く人に選ばれた人にだけ表示する（ブラッシュアップ1・#10 で追加） |
 | remember_token | VARCHAR(100) | YES | NULL | 「ログインしたままにする」用 |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
 | updated_at | TIMESTAMP | YES | NULL | 更新日時 |
@@ -60,7 +62,9 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - email：UNIQUE 制約
 - password：8文字以上（バリデーション）
 - birthday：登録日時点で18歳以上（バリデーション）
-- name・email・password・remember_token・email_verified_at は Breeze が作成する。birthday・oshi_character・bio を追加する
+- gender：4つの値（female・male・other・no_answer）のどれか（バリデーション。PHP の Enum `App\Enums\Gender`）
+- x_username：半角英数字と `_` で15文字まで（バリデーション）。URL ではなくユーザー名だけを保存し、表示するときに `https://x.com/ユーザー名` を組み立てる（ほかのサイトへのリンクを置かれないように）
+- name・email・password・remember_token・email_verified_at は Breeze が作成する。birthday・oshi_character・bio を追加する。gender・x_username はブラッシュアップ1（#10）で追加した
 
 ---
 

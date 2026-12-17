@@ -47,6 +47,50 @@
             @endif
         </div>
 
+        {{-- ここからプロフィール（Issue #10） --}}
+        <div>
+            <x-input-label for="oshi_character" value="推しキャラ（任意）" />
+            <x-text-input id="oshi_character" name="oshi_character" type="text" class="mt-1 block w-full"
+                          :value="old('oshi_character', $user->oshi_character)" maxlength="50" />
+            <x-input-error class="mt-2" :messages="$errors->get('oshi_character')" />
+        </div>
+
+        <div>
+            <x-input-label for="bio" value="自己紹介（任意）" />
+            <textarea id="bio" name="bio" rows="5" maxlength="1000"
+                      placeholder="好きな作品や、よく行く推し活（コラボカフェ・ライブなど）を書いてみましょう"
+                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('bio', $user->bio) }}</textarea>
+            <x-input-error class="mt-2" :messages="$errors->get('bio')" />
+        </div>
+
+        <div>
+            <x-input-label value="性別" />
+            @php($currentGender = old('gender', $user->gender->value))
+            <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                @foreach (\App\Enums\Gender::cases() as $gender)
+                    <label class="inline-flex items-center gap-1.5 text-sm text-gray-700">
+                        <input type="radio" name="gender" value="{{ $gender->value }}"
+                               class="text-indigo-600 focus:ring-indigo-500" @checked($currentGender === $gender->value)>
+                        {{ $gender->label() }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-1 text-xs text-gray-500">「答えない」を選ぶと、プロフィールに表示されません。</p>
+            <x-input-error class="mt-2" :messages="$errors->get('gender')" />
+        </div>
+
+        <div>
+            <x-input-label for="x_username" value="X のユーザー名（任意）" />
+            <div class="mt-1 flex items-center rounded-md border border-gray-300 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
+                <span class="pl-3 text-gray-500">@</span>
+                <input id="x_username" name="x_username" type="text" maxlength="16"
+                       value="{{ old('x_username', $user->x_username) }}"
+                       class="block w-full border-0 bg-transparent focus:ring-0">
+            </div>
+            <p class="mt-1 text-xs text-gray-500">一緒に行く人に選んだ人にだけ表示されます。</p>
+            <x-input-error class="mt-2" :messages="$errors->get('x_username')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

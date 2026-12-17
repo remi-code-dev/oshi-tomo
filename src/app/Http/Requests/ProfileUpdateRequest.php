@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Gender;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,18 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    /**
+     * バリデーションの前に、入力を整える
+     */
+    protected function prepareForValidation(): void
+    {
+        // X のユーザー名は、先頭に @ を付けて入れても大丈夫なように取り除く
+        $x = trim((string) $this->input('x_username'));
+        $this->merge([
+            'x_username' => $x === '' ? null : ltrim($x, '@'),
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -26,6 +39,37 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            // プロフィール（Issue #10）
+            'oshi_character' => ['nullable', 'string', 'max:50'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'gender' => ['required', Rule::enum(Gender::class)], // 4つ（女性・男性・その他・答えない）のどれか
+            // X の決まり：半角英数字と _ で15文字まで
+            'x_username' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z0-9_]+$/'],
+        ];
+    }
+
+    /**
+     * エラーメッセージに出す項目名
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'oshi_character' => '推しキャラ',
+            'bio' => '自己紹介',
+            'gender' => '性別',
+            'x_username' => 'X のユーザー名',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'x_username.regex' => 'X のユーザー名は、半角英数字と _（アンダーバー）で入力してください。',
         ];
     }
 }

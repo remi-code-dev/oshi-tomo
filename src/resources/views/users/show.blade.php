@@ -1,0 +1,59 @@
+{{-- プロフィール（Issue #10）。ログインしていなくても見られる --}}
+<x-app-layout>
+    @php($isMe = auth()->id() === $user->id)
+
+    <div class="bg-white px-4 pb-6 pt-5">
+        <div class="flex items-center gap-3">
+            <div class="h-16 w-16 shrink-0 rounded-full bg-gray-200"></div>
+            <div class="min-w-0">
+                <h1 class="truncate text-xl font-bold text-gray-900">{{ $user->name }}</h1>
+                {{-- 性別は「答えない」なら表示しない --}}
+                @if ($user->gender !== \App\Enums\Gender::NoAnswer)
+                    <p class="text-sm text-gray-500">{{ $user->gender->label() }}</p>
+                @endif
+            </div>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
+            <dt class="text-gray-500">推しキャラ</dt>
+            <dd class="text-gray-900">{{ $user->oshi_character ?? '未登録' }}</dd>
+
+            {{-- X は、一緒に行く人に選ばれた人にだけ見せる（選ぶ機能は #11 で作る）。今は自分にだけ表示する --}}
+            @if ($isMe && $user->xUrl())
+                <dt class="text-gray-500">X</dt>
+                <dd>
+                    <a href="{{ $user->xUrl() }}" target="_blank" rel="noopener noreferrer"
+                       class="text-indigo-600 underline hover:text-indigo-800">{{ '@'.$user->x_username }}</a>
+                    <span class="ml-1 text-xs text-gray-400">（自分にだけ表示）</span>
+                </dd>
+            @endif
+        </dl>
+
+        {{-- 自己紹介（任意）。{{ }} でエスケープし、改行はそのまま表示する --}}
+        @if ($user->bio)
+            <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-800">{{ $user->bio }}</p>
+        @endif
+
+        @if ($isMe)
+            <a href="{{ route('profile.edit') }}"
+               class="mt-5 block w-full rounded-md border border-gray-300 py-2.5 text-center text-sm font-bold text-gray-700 hover:bg-gray-50">
+                プロフィールを編集
+            </a>
+        @endif
+    </div>
+
+    {{-- その人の募集（過去の募集も含む） --}}
+    <div class="space-y-3 px-4 py-4">
+        <h2 class="text-sm font-bold text-gray-700">{{ $isMe ? '自分の募集' : $user->name.'さんの募集' }}</h2>
+
+        @forelse ($recruitments as $recruitment)
+            <x-recruitment-card :recruitment="$recruitment" />
+        @empty
+            <p class="py-8 text-center text-sm text-gray-500">まだ募集がありません。</p>
+        @endforelse
+
+        <div class="pt-2">
+            {{ $recruitments->links() }}
+        </div>
+    </div>
+</x-app-layout>

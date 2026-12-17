@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentController;
 use App\Http\Controllers\UserController;
@@ -23,6 +24,9 @@ Route::middleware('auth')->group(function () {
 
     // 一緒に行く人を選ぶ（承認・見送り。Issue #11）
     Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
+
+    // 自分あての通知の一覧（Issue #32）
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

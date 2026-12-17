@@ -40,6 +40,8 @@ erDiagram
     works ||--o{ official_infos : "公式情報"
     users ||--o{ contacts : "お問い合わせする"
 
+    users ||--o{ notifications : "通知が届く（notifiable_id）"
+
     users {
         bigint id PK
         varchar name
@@ -154,6 +156,17 @@ erDiagram
         varchar work_name
         text body
         varchar status
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    notifications {
+        char id PK
+        varchar type
+        varchar notifiable_type
+        bigint notifiable_id
+        text data
+        timestamp read_at
         timestamp created_at
         timestamp updated_at
     }

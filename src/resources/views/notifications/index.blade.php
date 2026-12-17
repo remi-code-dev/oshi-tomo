@@ -1,0 +1,32 @@
+{{-- 通知の一覧（Issue #32）。開くと全部「見た」になる --}}
+<x-app-layout>
+    <div class="px-4 py-4">
+        <h1 class="text-xl font-bold text-gray-900">通知</h1>
+
+        <ul class="mt-3 divide-y divide-gray-200 overflow-hidden rounded-md border border-gray-200 bg-white">
+            @forelse ($notifications as $notification)
+                {{-- まだ見ていなかった通知は、背景をうすいピンクにする --}}
+                <li class="{{ $notification->read_at ? '' : 'bg-pink-50' }}">
+                    <a href="{{ route('recruitments.show', $notification->data['recruitment_id']) }}" class="block px-4 py-3 hover:bg-gray-50">
+                        <p class="text-sm text-gray-800">
+                            @if ($notification->type === \App\Notifications\RecruitmentWanted::class)
+                                {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」に「行きたい！」を押しました
+                            @elseif ($notification->data['status'] === \App\Enums\WantStatus::Approved->value)
+                                🎉「{{ $notification->data['recruitment_title'] }}」で、一緒に行く人に選ばれました！
+                            @else
+                                「{{ $notification->data['recruitment_title'] }}」は、今回はご縁がありませんでした
+                            @endif
+                        </p>
+                        <p class="mt-1 text-xs text-gray-400">{{ $notification->created_at->isoFormat('M/D(ddd) HH:mm') }}</p>
+                    </a>
+                </li>
+            @empty
+                <li class="py-8 text-center text-sm text-gray-500">まだ通知はありません。</li>
+            @endforelse
+        </ul>
+
+        <div class="pt-4">
+            {{ $notifications->links() }}
+        </div>
+    </div>
+</x-app-layout>

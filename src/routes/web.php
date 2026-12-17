@@ -20,6 +20,9 @@ Route::middleware('auth')->group(function () {
 
     // 「行きたい！」を押す・取り消す（Ajax）
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
+
+    // 一緒に行く人を選ぶ（承認・見送り。Issue #11）
+    Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

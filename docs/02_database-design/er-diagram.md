@@ -96,6 +96,7 @@ erDiagram
         bigint id PK
         bigint recruitment_id FK
         bigint user_id FK
+        varchar status
         timestamp created_at
         timestamp updated_at
     }

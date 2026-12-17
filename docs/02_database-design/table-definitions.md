@@ -173,6 +173,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
 | recruitment_id | BIGINT UNSIGNED | NO | - | どの募集に（FK） |
 | user_id | BIGINT UNSIGNED | NO | - | 誰が押した（FK） |
+| status | VARCHAR(20) | NO | pending | 募集した人の返事（Issue #11 で追加） |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
 | updated_at | TIMESTAMP | YES | NULL | 更新日時 |
 
@@ -186,6 +187,10 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 
 【制約（バリデーション）】
 - 自分の募集には押せない
+- status：`pending`（返事待ち）・`approved`（承認）・`declined`（見送り）の3つだけ（`App\Enums\WantStatus`）
+- status を変えられるのは、募集した本人だけ
+- 承認できるのは recruitments.capacity 人まで（capacity は、募集した人のほかに何人か）
+- 「行きたい！」を取り消すと行ごと消えるため、押し直すと返事待ちに戻る
 
 ---
 

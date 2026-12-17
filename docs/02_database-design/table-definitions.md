@@ -23,6 +23,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | 10 | reports | 通報 | メイン | F-11 | Could |
 | 11 | official_infos | 公式情報 | マスタ（Seeder） | F-12 | Could |
 | 12 | contacts | お問い合わせ | メイン | F-13 | Could |
+| 13 | notifications | 通知 | メイン（Laravel の通知機能） | F-16 | Must |
 
 ※ 管理者画面は作らない（Won't）ため、公式情報は運営者が Seeder で登録し、お問い合わせは運営者が DB を直接確認する（Week 21 で決定）
 
@@ -353,3 +354,34 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 【備考】
 - 管理者画面は作らない（Won't）ため、運営者は `php artisan tinker` で未対応のお問い合わせを確認する（例：`Contact::where('status', '未対応')->get()`）
 - 作品を追加したら、WorkSeeder に書き足して実行し、tinker で status を「対応済み」にする
+
+---
+
+## 13. notifications（通知）
+
+Laravel の通知機能が使うテーブル（`make:notifications-table` で作成）。Issue #32 で追加した。
+
+| カラム名 | 型 | NULL | デフォルト | 説明 |
+|----------|-----|------|-----------|------|
+| id | CHAR(36) | NO | - | ID（PK、UUID） |
+| type | VARCHAR(255) | NO | - | 通知の種類（クラス名） |
+| notifiable_type | VARCHAR(255) | NO | - | 届ける相手の種類（`App\Models\User`） |
+| notifiable_id | BIGINT UNSIGNED | NO | - | 届ける相手の ID（users.id） |
+| data | TEXT | NO | - | 通知の中身（JSON） |
+| read_at | TIMESTAMP | YES | NULL | 見た日時（NULL はまだ見ていない） |
+| created_at | TIMESTAMP | YES | NULL | 作成日時 |
+| updated_at | TIMESTAMP | YES | NULL | 更新日時 |
+
+【インデックス】
+- PRIMARY KEY (id)
+- INDEX (notifiable_type, notifiable_id)：自分あての通知を探すため
+
+【外部キー】
+- なし（Laravel の通知機能の作り）。募集の削除・退会のときは、関係する通知をコントローラーで消す
+
+【data の中身】
+
+| type | 届く相手 | data |
+|------|---------|------|
+| RecruitmentWanted | 募集した人 | recruitment_id, recruitment_title, user_id, user_name（「行きたい！」を押した人） |
+| WantReplied | 「行きたい！」を押した人 | recruitment_id, recruitment_title, status（`approved`／`declined`） |

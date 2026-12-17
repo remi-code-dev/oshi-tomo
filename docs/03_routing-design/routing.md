@@ -56,6 +56,12 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 退会 | DELETE | /profile | profile.destroy | ProfileController@destroy | 必要 | （自分だけ） | Must |
 | フォローする・解除する（Ajax） | POST | /users/{user}/follow | users.follow | FollowController@toggle | 必要 | 自分以外 | Could |
 
+### 通知（F-16）
+
+| 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
+|-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
+| 通知の一覧（開くと全部「見た」になる） | GET | /notifications | notifications.index | NotificationController@index | 必要 | （自分あての通知だけ表示される） | Must |
+
 ### 通報（F-11）
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
@@ -112,6 +118,17 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 承認できるのは募集人数まで。募集人数は「自分のほかに何人か」とする（2人なら、2人まで承認できる）
 - 同時に承認しても人数を超えないように、募集の行をロックしてから人数を数える
 
+### 通知が届く・消えるルール（F-16）
+
+| 操作 | 届く相手 | 通知が消えるとき |
+|------|---------|-----------------|
+| 「行きたい！」を押す | 募集した人 | 「行きたい！」を取り消したとき |
+| 承認・見送りにする | 「行きたい！」を押した人 | 返事待ちに戻したとき、別の返事に変えたとき（新しい通知だけ残す）、「行きたい！」を取り消したとき |
+
+- 同じ返事をもう一度送っても、通知は増えない
+- 募集を削除したとき・退会したときは、関係する通知も消す（リンク切れを防ぎ、退会した人の名前を残さないため）
+- メールは送らない
+
 ### Ajax で呼ぶルート（JSON を返す）
 
 画面を返さず、JSON を返す。ページを再読み込みせずにボタンの表示と件数を切り替える。
@@ -149,6 +166,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集一覧 | 日時が過ぎた募集は表示しない。新着順 |
 | 募集の詳細 | 「行きたい！」を押した人の一覧（F-08）は、募集した本人にだけ表示する |
 | 募集の詳細 | 返事（返事待ち・選ばれた・ご縁がなかった）は、「行きたい！」を押した本人にだけ表示する |
+| ヘッダー | 🔔 は、ログインしている人にいつも表示する。まだ見ていない通知があるときだけ数を出す |
+| 通知の一覧 | 新しい順に20件ずつ。まだ見ていなかった通知は背景をピンクにする。見たあとも残す |
 | プロフィール | X は、本人と、一緒に行く人（承認した人・承認された人）にだけ表示する。承認を取り消すと見えなくなる |
 | プロフィール | その人の募集（過去の募集も含む）と投稿を表示する |
 | プロフィール | 「あなたの年齢 ±○歳」（F-14）と相手との関係（F-15）は、ログインしているときだけ表示する |
@@ -164,6 +183,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
     Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
     Route::resource('posts', PostController::class)->except(['index', 'show']);
 
@@ -204,6 +225,7 @@ require __DIR__.'/auth.php';
 | F-13 お問い合わせ | US-15 | contacts.create / store |
 | F-14 年齢の範囲表示 | US-19 | users.show（ログイン時だけ表示） |
 | F-15 フォロー | US-20, US-21 | users.follow（Ajax）, users.show |
+| F-16 通知 | US-23 | notifications.index |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 
@@ -220,6 +242,7 @@ require __DIR__.'/auth.php';
 | 会員登録 | register |
 | ログイン | login |
 | 通報フォーム（Could） | users.reports.create |
+| 通知の一覧（ブラッシュアップ1で追加。Figma にはない） | notifications.index |
 
 ### 3. 他人のデータを編集・削除できてしまうルートがないか
 

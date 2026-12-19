@@ -24,6 +24,8 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | 11 | official_infos | 公式情報 | マスタ（Seeder） | F-12 | Could |
 | 12 | contacts | お問い合わせ | メイン | F-13 | Could |
 | 13 | notifications | 通知 | メイン（Laravel の通知機能） | F-16 | Must |
+| 14 | candidate_dates | 候補の日時 | メイン | F-17 | Must |
+| 15 | candidate_date_user | 候補の日時への 〇× | 中間（candidate_dates × users） | F-17 | Must |
 
 ※ 管理者画面は作らない（Won't）ため、公式情報は運営者が Seeder で登録し、お問い合わせは運営者が DB を直接確認する（Week 21 で決定）
 
@@ -135,7 +137,8 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | title | VARCHAR(50) | NO | - | タイトル |
 | oshi_character | VARCHAR(50) | YES | NULL | 推しキャラ（任意） |
 | allow_same_oshi | BOOLEAN | NO | true | 同担 OK＝true／同担拒否＝false |
-| event_at | DATETIME | NO | - | おでかけの日時 |
+| event_at | DATETIME | NO | - | おでかけの日時。日程が決まる前は一番遅い候補、決まったあとは決まった日時（Issue #33） |
+| date_decided_at | TIMESTAMP | YES | NULL | 日程を決めた日時。NULL はまだ決まっていない（Issue #33 で追加） |
 | capacity | TINYINT UNSIGNED | NO | - | 募集人数 |
 | description | TEXT | YES | NULL | 説明（任意） |
 | image_path | VARCHAR(255) | YES | NULL | 写真の保存パス（任意） |
@@ -156,7 +159,8 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 
 【制約（バリデーション）】
 - title：50文字以内
-- event_at：作成時は今日以降
+- event_at：フォームからは受け取らず、候補の日時（candidate_dates）から決める
+- 日程が決まったあとは、event_at・候補の日時を変えられない
 - capacity：1〜10
 - description：1000文字以内
 - image_path：画像ファイル（1枚）
@@ -385,3 +389,65 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 |------|---------|------|
 | RecruitmentWanted | 募集した人 | recruitment_id, recruitment_title, user_id, user_name（「行きたい！」を押した人） |
 | WantReplied | 「行きたい！」を押した人 | recruitment_id, recruitment_title, status（`approved`／`declined`） |
+| DateDecided | 承認された人 | recruitment_id, recruitment_title, starts_at（決まった日時） |
+
+---
+
+## 14. candidate_dates（候補の日時）
+
+募集の候補の日時。1つの募集に 1〜5個。Issue #33 で追加した。
+
+| カラム名 | 型 | NULL | デフォルト | 説明 |
+|----------|-----|------|-----------|------|
+| id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
+| recruitment_id | BIGINT UNSIGNED | NO | - | どの募集の候補か（FK） |
+| starts_at | DATETIME | NO | - | 候補の日時 |
+| created_at | TIMESTAMP | YES | NULL | 作成日時 |
+| updated_at | TIMESTAMP | YES | NULL | 更新日時 |
+
+【インデックス】
+- PRIMARY KEY (id)
+- UNIQUE KEY (recruitment_id, starts_at)：同じ募集に同じ日時を2回入れない
+- INDEX (starts_at)：日にちから募集を探すため（#20）
+
+【外部キー】
+- recruitment_id REFERENCES recruitments(id) ON DELETE CASCADE
+
+【制約（バリデーション）】
+- 1〜5個。どれも今より後で、同じ日時は入れられない
+
+【備考】
+- このテーブルを作ったとき、今ある募集の event_at を候補1つとしてコピーした
+- 編集で消した候補は削除し、その 〇×（candidate_date_user）も一緒に消える
+
+---
+
+## 15. candidate_date_user（候補の日時への 〇×）
+
+「行きたい！」を押した人が、候補ごとに付ける 〇×。Issue #33 で追加した。
+
+| カラム名 | 型 | NULL | デフォルト | 説明 |
+|----------|-----|------|-----------|------|
+| id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
+| candidate_date_id | BIGINT UNSIGNED | NO | - | どの候補に（FK） |
+| user_id | BIGINT UNSIGNED | NO | - | 誰が（FK） |
+| is_available | BOOLEAN | NO | - | 〇（行ける）＝true／×（行けない）＝false |
+| created_at | TIMESTAMP | YES | NULL | 作成日時 |
+| updated_at | TIMESTAMP | YES | NULL | 更新日時 |
+
+【インデックス】
+- PRIMARY KEY (id)
+- UNIQUE KEY (candidate_date_id, user_id)：1つの候補に答えられるのは1回
+
+【外部キー】
+- candidate_date_id REFERENCES candidate_dates(id) ON DELETE CASCADE
+- user_id REFERENCES users(id) ON DELETE CASCADE
+
+【制約（バリデーション）】
+- 付けられるのは、「行きたい！」を押していて、見送りになっていない人だけ。日程が決まったあとは付けられない
+- その募集の候補にだけ付けられる
+- 答えていない候補は、行がない（「未回答」）
+
+【備考】
+- 「行きたい！」を取り消すと、その人の 〇× も消す
+- ほかの人の 〇× が見えるのは、募集した本人だけ

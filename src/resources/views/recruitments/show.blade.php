@@ -36,8 +36,21 @@
                 <dt class="text-gray-500">カテゴリ</dt>
                 <dd class="text-gray-900">{{ $recruitment->category->name }}</dd>
 
-                <dt class="text-gray-500">日時</dt>
-                <dd class="text-gray-900">{{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}</dd>
+                {{-- 日程が決まったら、決まった日時だけ。決まる前は候補の日時（1つだけなら「日時」）（Issue #33） --}}
+                @if ($recruitment->date_decided_at)
+                    <dt class="text-gray-500">日時</dt>
+                    <dd class="text-gray-900">
+                        {{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}
+                        <span class="ml-1 rounded bg-pink-500 px-1.5 py-0.5 text-xs font-bold text-white">決定</span>
+                    </dd>
+                @else
+                    <dt class="text-gray-500">{{ $recruitment->candidateDates->count() > 1 ? '候補の日時' : '日時' }}</dt>
+                    <dd class="text-gray-900">
+                        @foreach ($recruitment->candidateDates as $candidateDate)
+                            <span class="block">{{ $candidateDate->starts_at->isoFormat('M/D(ddd) HH:mm') }}</span>
+                        @endforeach
+                    </dd>
+                @endif
 
                 <dt class="text-gray-500">エリア</dt>
                 <dd class="text-gray-900">{{ $recruitment->prefecture->name }}</dd>
@@ -114,6 +127,41 @@
                                     <a href="{{ route('recruitments.index') }}" class="mt-1 inline-block font-bold text-pink-600 underline hover:text-pink-700">募集の一覧を見る</a>
                                 </div>
                             @endif
+
+                            {{--
+                                候補の日時に 〇× を付ける（Issue #33）。見送りになった人・日程が決まったあとは出さない
+                                「行きたい！」を押す前は隠しておき、押したらすぐ出す（x-show）
+                            --}}
+                            @if ($myStatus !== \App\Enums\WantStatus::Declined && $recruitment->date_decided_at === null)
+                                <form method="POST" action="{{ route('recruitments.answers.update', $recruitment) }}"
+                                      x-show="wanted" @unless ($myStatus) style="display: none" @endunless
+                                      class="mt-4 rounded-md border border-gray-200 p-4">
+                                    @csrf
+                                    @method('PUT')
+                                    <h2 class="text-sm font-bold text-gray-700">行ける日に〇を付けてください</h2>
+                                    <x-input-error :messages="$errors->get('answers')" class="mt-2" />
+
+                                    <ul class="mt-2 space-y-2">
+                                        @foreach ($recruitment->candidateDates as $candidateDate)
+                                            @php($answer = $myAnswers->get($candidateDate->id))
+                                            <li class="flex items-center justify-between gap-2">
+                                                <span class="text-sm text-gray-800">{{ $candidateDate->starts_at->isoFormat('M/D(ddd) HH:mm') }}</span>
+                                                <span class="flex gap-2">
+                                                    @foreach ([1 => '〇', 0 => '×'] as $value => $label)
+                                                        <label class="cursor-pointer">
+                                                            <input type="radio" name="answers[{{ $candidateDate->id }}]" value="{{ $value }}" @checked($answer !== null && (int) $answer === $value) class="peer sr-only">
+                                                            {{-- 選んだときの色：〇 はピンク、× は灰色（ひと目で区別できるように） --}}
+                                                            <span class="block rounded-md border border-gray-300 px-4 py-1.5 text-sm font-bold text-gray-500 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-pink-300 {{ $value === 1 ? 'peer-checked:border-pink-500 peer-checked:bg-pink-500' : 'peer-checked:border-gray-500 peer-checked:bg-gray-500' }}">{{ $label }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+
+                                    <button type="submit" class="mt-4 w-full rounded-md bg-gray-800 py-2.5 text-sm font-bold text-white hover:bg-gray-700">保存する</button>
+                                </form>
+                            @endif
                         </div>
                     @else
                         {{-- 自分の募集：件数だけ表示する（押せない） --}}
@@ -121,6 +169,9 @@
                             ♡ 行きたい！（{{ $recruitment->wanted_users_count }}）
                         </p>
                         @include('recruitments._wanted-users')
+                        @if ($recruitment->date_decided_at === null)
+                            @include('recruitments._decide-date')
+                        @endif
                     @endcan
                 @endguest
             </div>

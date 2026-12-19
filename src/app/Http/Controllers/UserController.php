@@ -15,7 +15,7 @@ class UserController extends Controller
         // その人の募集（過去の募集も含む。設計書のとおり）。日時が新しい順
         // N+1 対策：カードに表示するリレーションと「行きたい！」の数をまとめて読み込む
         $recruitments = $user->recruitments()
-            ->with(['work', 'category', 'prefecture'])
+            ->with(['work', 'category', 'prefecture', 'candidateDates'])
             ->withCount('wantedUsers')
             ->orderByDesc('event_at')
             ->paginate(10);

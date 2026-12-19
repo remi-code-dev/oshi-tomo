@@ -71,15 +71,42 @@
     <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
 </div>
 
-{{-- 日時（過去は選べないように min を付ける。本当のチェックはサーバーのバリデーションで行う） --}}
-{{-- datetime-local の欄には「2026-12-09T10:15」の形で値を入れる --}}
+{{--
+    候補の日時（1〜5個。Issue #33）。「＋ 候補を追加」で欄を増やす（Alpine.js）
+    過去は選べないように min を付ける。本当のチェックはサーバーのバリデーションで行う
+    datetime-local の欄には「2026-12-09T10:15」の形で値を入れる
+--}}
+@php
+    $candidateDates = old('candidate_dates', $recruitment?->candidateDates->map(fn ($date) => $date->starts_at->format('Y-m-d\TH:i'))->all());
+    $candidateErrors = array_merge($errors->get('candidate_dates'), ...array_values($errors->get('candidate_dates.*')));
+@endphp
+@if ($recruitment?->date_decided_at)
+{{-- 日程が決まったあとは、日時を変えられない（Issue #33） --}}
 <div>
-    <x-input-label for="event_at" value="日時" />
-    <x-text-input id="event_at" name="event_at" type="datetime-local" class="mt-1 block w-full"
-                  :value="old('event_at', $recruitment?->event_at?->format('Y-m-d\TH:i'))"
-                  :min="now()->format('Y-m-d\TH:i')" required />
-    <x-input-error :messages="$errors->get('event_at')" class="mt-2" />
+    <x-input-label value="日時" />
+    <p class="mt-1 text-sm text-gray-900">{{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}（決定）</p>
+    <p class="mt-1 text-xs text-gray-500">日程が決まったので、日時は変えられません</p>
 </div>
+@else
+<div x-data="{ dates: @js($candidateDates ?: ['']) }">
+    <x-input-label value="候補の日時" />
+    <p class="mt-1 text-xs text-gray-500">行ける日時を5個まで入れられます。「行きたい！」を押した人が〇×を付けます</p>
+
+    <template x-for="(date, index) in dates" :key="index">
+        <div class="mt-2 flex items-center gap-2">
+            <input type="datetime-local" name="candidate_dates[]" x-model="dates[index]" min="{{ now()->format('Y-m-d\TH:i') }}" required
+                   :aria-label="'候補の日時 ' + (index + 1)"
+                   class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <button type="button" x-show="dates.length > 1" @click="dates.splice(index, 1)"
+                    class="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50" aria-label="この候補を消す">×</button>
+        </div>
+    </template>
+
+    <button type="button" x-show="dates.length < 5" @click="dates.push('')"
+            class="mt-2 text-sm font-bold text-pink-600 hover:text-pink-700">＋ 候補を追加</button>
+    <x-input-error :messages="array_unique($candidateErrors)" class="mt-2" />
+</div>
+@endif
 
 {{-- エリア --}}
 <div>

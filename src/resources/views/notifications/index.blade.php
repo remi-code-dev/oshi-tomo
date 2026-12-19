@@ -11,6 +11,8 @@
                         <p class="text-sm text-gray-800">
                             @if ($notification->type === \App\Notifications\RecruitmentWanted::class)
                                 {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」に「行きたい！」を押しました
+                            @elseif ($notification->type === \App\Notifications\DateDecided::class)
+                                📅「{{ $notification->data['recruitment_title'] }}」の日程が {{ \Illuminate\Support\Carbon::parse($notification->data['starts_at'])->isoFormat('M/D(ddd) HH:mm') }} に決まりました
                             @elseif ($notification->data['status'] === \App\Enums\WantStatus::Approved->value)
                                 🎉「{{ $notification->data['recruitment_title'] }}」で、一緒に行く人に選ばれました！
                             @else

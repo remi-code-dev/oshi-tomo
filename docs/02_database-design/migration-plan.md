@@ -40,6 +40,9 @@
 | add_gender_and_x_username_to_users_table | users に gender・x_username を追加 | #10 | ブラッシュアップ1（12/16） |
 | add_status_to_recruitment_user_table | recruitment_user に status を追加 | #11 | ブラッシュアップ1（12/16） |
 | create_notifications_table | notifications を作る（`make:notifications-table`） | #32 | ブラッシュアップ1（12/17） |
+| create_candidate_dates_table | candidate_dates を作り、今ある募集の event_at を候補1つとしてコピーする | #33 | ブラッシュアップ2（12/19） |
+| create_candidate_date_user_table | candidate_date_user（〇×）を作る | #33 | ブラッシュアップ2（12/19） |
+| add_date_decided_at_to_recruitments_table | recruitments に date_decided_at を追加 | #33 | ブラッシュアップ2（12/19） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -60,6 +63,33 @@ Schema::create('notifications', function (Blueprint $table) {
     $table->text('data');
     $table->timestamp('read_at')->nullable();
     $table->timestamps();
+});
+
+Schema::create('candidate_dates', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('recruitment_id')->constrained()->cascadeOnDelete();
+    $table->dateTime('starts_at');
+    $table->timestamps();
+    $table->unique(['recruitment_id', 'starts_at']);
+    $table->index('starts_at');
+});
+// 今ある募集は、event_at を候補1つとしてコピーする
+DB::table('candidate_dates')->insertUsing(
+    ['recruitment_id', 'starts_at', 'created_at', 'updated_at'],
+    DB::table('recruitments')->select('id', 'event_at', 'created_at', 'updated_at'),
+);
+
+Schema::create('candidate_date_user', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('candidate_date_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+    $table->boolean('is_available');
+    $table->timestamps();
+    $table->unique(['candidate_date_id', 'user_id']);
+});
+
+Schema::table('recruitments', function (Blueprint $table) {
+    $table->timestamp('date_decided_at')->nullable()->after('event_at');
 });
 ```
 

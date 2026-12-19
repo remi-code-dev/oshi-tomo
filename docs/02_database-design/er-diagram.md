@@ -42,6 +42,10 @@ erDiagram
 
     users ||--o{ notifications : "通知が届く（notifiable_id）"
 
+    recruitments ||--o{ candidate_dates : "候補の日時"
+    candidate_dates ||--o{ candidate_date_user : "〇×を付けられる"
+    users ||--o{ candidate_date_user : "〇×を付ける"
+
     users {
         bigint id PK
         varchar name
@@ -87,6 +91,7 @@ erDiagram
         varchar oshi_character
         boolean allow_same_oshi
         datetime event_at
+        timestamp date_decided_at
         tinyint capacity
         text description
         varchar image_path
@@ -156,6 +161,23 @@ erDiagram
         varchar work_name
         text body
         varchar status
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    candidate_dates {
+        bigint id PK
+        bigint recruitment_id FK
+        datetime starts_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    candidate_date_user {
+        bigint id PK
+        bigint candidate_date_id FK
+        bigint user_id FK
+        boolean is_available
         timestamp created_at
         timestamp updated_at
     }

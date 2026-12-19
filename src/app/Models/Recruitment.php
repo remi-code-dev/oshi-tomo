@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property \Illuminate\Support\Carbon $event_at
+ * @property \Illuminate\Support\Carbon|null $date_decided_at
+ */
 class Recruitment extends Model
 {
     /** @use HasFactory<RecruitmentFactory> */
@@ -38,6 +43,7 @@ class Recruitment extends Model
     {
         return [
             'event_at' => 'datetime',
+            'date_decided_at' => 'datetime',
             'allow_same_oshi' => 'boolean',
         ];
     }
@@ -74,6 +80,16 @@ class Recruitment extends Model
     public function prefecture(): BelongsTo
     {
         return $this->belongsTo(Prefecture::class);
+    }
+
+    /**
+     * 候補の日時（Issue #33）。早い順
+     *
+     * @return HasMany<CandidateDate, $this>
+     */
+    public function candidateDates(): HasMany
+    {
+        return $this->hasMany(CandidateDate::class)->orderBy('starts_at');
     }
 
     /**

@@ -31,8 +31,10 @@ class StoreRecruitmentRequest extends FormRequest
             'oshi_character' => ['nullable', 'string', 'max:50'],
             'allow_same_oshi' => ['required', 'boolean'],
             'category_id' => ['required', 'exists:categories,id'],
+            // 候補の日時は 1〜5個（Issue #33）。どれも今より後で、同じ日時は2回入れられない
             // 今日の過ぎた時刻も弾くため、today ではなく now を使う
-            'event_at' => ['required', 'date', 'after:now'],
+            'candidate_dates' => ['required', 'array', 'min:1', 'max:5'],
+            'candidate_dates.*' => ['required', 'date', 'after:now', 'distinct'],
             'prefecture_id' => ['required', 'exists:prefectures,id'],
             'capacity' => ['required', 'integer', 'between:1,10'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -53,7 +55,8 @@ class StoreRecruitmentRequest extends FormRequest
             'oshi_character' => '推しキャラ',
             'allow_same_oshi' => '同担',
             'category_id' => 'カテゴリ',
-            'event_at' => '日時',
+            'candidate_dates' => '候補の日時',
+            'candidate_dates.*' => '候補の日時',
             'prefecture_id' => 'エリア',
             'capacity' => '募集人数',
             'description' => '説明',

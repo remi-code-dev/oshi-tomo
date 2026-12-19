@@ -36,8 +36,13 @@
                 <dt class="text-gray-500">カテゴリ</dt>
                 <dd class="text-gray-900">{{ $recruitment->category->name }}</dd>
 
-                <dt class="text-gray-500">日時</dt>
-                <dd class="text-gray-900">{{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}</dd>
+                {{-- 候補の日時（Issue #33）。1つだけなら「日時」として出す --}}
+                <dt class="text-gray-500">{{ $recruitment->candidateDates->count() > 1 ? '候補の日時' : '日時' }}</dt>
+                <dd class="text-gray-900">
+                    @foreach ($recruitment->candidateDates as $candidateDate)
+                        <span class="block">{{ $candidateDate->starts_at->isoFormat('M/D(ddd) HH:mm') }}</span>
+                    @endforeach
+                </dd>
 
                 <dt class="text-gray-500">エリア</dt>
                 <dd class="text-gray-900">{{ $recruitment->prefecture->name }}</dd>

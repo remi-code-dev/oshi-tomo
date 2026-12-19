@@ -28,7 +28,8 @@
             @endif
         </p>
         <p class="text-xs text-gray-600">
-            {{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}｜{{ $recruitment->prefecture->name }}
+            {{-- 一番早い候補を出し、ほかにも候補があれば数を出す（Issue #33） --}}
+            {{ ($recruitment->candidateDates->first()?->starts_at ?? $recruitment->event_at)->isoFormat('M/D(ddd) HH:mm') }}@if ($recruitment->candidateDates->count() > 1) ほか{{ $recruitment->candidateDates->count() - 1 }}件@endif｜{{ $recruitment->prefecture->name }}
         </p>
         <div class="mt-1 flex flex-wrap gap-1 text-xs text-gray-600">
             @unless ($recruitment->allow_same_oshi)

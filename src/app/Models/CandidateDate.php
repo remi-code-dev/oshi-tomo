@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * 募集の候補の日時（Issue #33）
+ *
+ * @property \Illuminate\Support\Carbon $starts_at
  */
 class CandidateDate extends Model
 {

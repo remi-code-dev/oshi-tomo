@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\WantStatus;
 use App\Http\Requests\StoreRecruitmentRequest;
 use App\Http\Requests\UpdateRecruitmentRequest;
+use App\Models\CandidateDate;
 use App\Models\Category;
 use App\Models\Prefecture;
 use App\Models\Recruitment;
@@ -12,6 +13,9 @@ use App\Models\Work;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -23,7 +27,7 @@ class RecruitmentController extends Controller
     public function index(Request $request): View
     {
         // N+1 対策：カードに表示するリレーションをまとめて読み込む
-        $query = Recruitment::with(['user', 'work', 'category', 'prefecture'])
+        $query = Recruitment::with(['user', 'work', 'category', 'prefecture', 'candidateDates'])
             ->withCount('wantedUsers') // 「行きたい！」の数（wanted_users_count）。1回の SQL でまとめて数える
             ->where('event_at', '>=', now()); // 日時が過ぎた募集は出さない
 
@@ -59,16 +63,24 @@ class RecruitmentController extends Controller
      */
     public function store(StoreRecruitmentRequest $request): RedirectResponse
     {
-        // image は保存先のパスに変えて image_path に入れるので、いったん外す
-        $data = $request->safe()->except('image');
+        // image は保存先のパスに変えて image_path に入れ、候補の日時は別のテーブルに保存するので、いったん外す
+        $data = $request->safe()->except(['image', 'candidate_dates']);
+        $dates = $this->normalizeDates($request->validated('candidate_dates'));
+        $data['event_at'] = $dates->max(); // 決まるまでは、一番遅い候補（一覧から消える日時になる）
 
         if ($request->hasFile('image')) {
             // storage/app/public/recruitments に保存し、保存先のパスを image_path に入れる
             $data['image_path'] = $request->file('image')->store('recruitments', 'public');
         }
 
-        // ログインしている人の募集として作る（user_id はフォームから受け取らない）
-        $recruitment = $request->user()->recruitments()->create($data);
+        // 募集と候補の日時は、両方そろって保存する（片方だけ保存されないように）
+        $recruitment = DB::transaction(function () use ($request, $data, $dates) {
+            // ログインしている人の募集として作る（user_id はフォームから受け取らない）
+            $recruitment = $request->user()->recruitments()->create($data);
+            $this->saveCandidateDates($recruitment, $dates);
+
+            return $recruitment;
+        });
 
         return redirect()->route('recruitments.show', $recruitment)
             ->with('success', '募集を投稿しました！');
@@ -111,7 +123,9 @@ class RecruitmentController extends Controller
     {
         $this->authorize('update', $recruitment);
 
-        $data = $request->safe()->except('image');
+        $data = $request->safe()->except(['image', 'candidate_dates']);
+        $dates = $this->normalizeDates($request->validated('candidate_dates'));
+        $data['event_at'] = $dates->max();
 
         if ($request->hasFile('image')) {
             // 古い写真を削除してから、新しい写真を保存する
@@ -121,7 +135,10 @@ class RecruitmentController extends Controller
             $data['image_path'] = $request->file('image')->store('recruitments', 'public');
         }
 
-        $recruitment->update($data);
+        DB::transaction(function () use ($recruitment, $data, $dates) {
+            $recruitment->update($data);
+            $this->saveCandidateDates($recruitment, $dates);
+        });
 
         return redirect()->route('recruitments.show', $recruitment)
             ->with('success', '募集を更新しました！');
@@ -161,5 +178,45 @@ class RecruitmentController extends Controller
             'categories' => Category::orderBy('id')->get(),
             'prefectures' => Prefecture::orderBy('id')->get(),
         ];
+    }
+
+    /**
+     * フォームの候補の日時（「2026-12-20T10:00」）を、DB と同じ形（「2026-12-20 10:00:00」）にそろえる
+     *
+     * @param  array<int, string>  $dates
+     * @return Collection<int, string>
+     */
+    private function normalizeDates(array $dates): Collection
+    {
+        /** @var Collection<int, string> $normalized */
+        $normalized = collect($dates)
+            ->map(fn (string $date) => Carbon::parse($date)->format('Y-m-d H:i:00'))
+            ->unique()
+            ->values();
+
+        return $normalized;
+    }
+
+    /**
+     * 候補の日時を保存する（Issue #33）
+     * 残した候補はそのまま（〇×も残る）。消した候補は削除し、その〇×も一緒に消える（cascadeOnDelete）
+     *
+     * フォームは「分」までなので、くらべるときも「分」までにそろえる
+     *
+     * @param  Collection<int, string>  $dates
+     */
+    private function saveCandidateDates(Recruitment $recruitment, Collection $dates): void
+    {
+        $existing = CandidateDate::where('recruitment_id', $recruitment->id)->get()
+            ->keyBy(fn (CandidateDate $date) => $date->starts_at->format('Y-m-d H:i:00'));
+
+        // フォームから消された候補を削除する
+        $removedIds = $existing->reject(fn (CandidateDate $date, string $key) => $dates->contains($key))->modelKeys();
+        CandidateDate::whereKey($removedIds)->delete();
+
+        // 新しく足された候補を保存する
+        foreach ($dates->diff($existing->keys()) as $date) {
+            $recruitment->candidateDates()->create(['starts_at' => $date]);
+        }
     }
 }

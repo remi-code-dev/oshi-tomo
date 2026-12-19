@@ -32,6 +32,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の削除 | DELETE | /recruitments/{recruitment} | recruitments.destroy | RecruitmentController@destroy | 必要 | 自分の募集だけ | Must |
 | 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外 | Must |
 | 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す） | PATCH | /recruitments/{recruitment}/wants/{user} | recruitments.wants.update | WantController@update | 必要 | 自分の募集だけ | Must |
+| 候補の日時に 〇× を付ける | PUT | /recruitments/{recruitment}/answers | recruitments.answers.update | CandidateDateAnswerController@update | 必要 | 「行きたい！」を押していて、見送りではない人 | Must |
+| 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
 
 ### 投稿（F-10）
 
@@ -104,7 +106,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 |--------|---------|--------|
 | RecruitmentPolicy | update / delete | 募集の user_id がログイン中のユーザーと同じとき |
 | RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない） |
-| RecruitmentPolicy | selectMember | 募集の user_id がログイン中のユーザーと同じとき（一緒に行く人を選ぶ・押した人の一覧を見る） |
+| RecruitmentPolicy | selectMember | 募集の user_id がログイン中のユーザーと同じとき（一緒に行く人を選ぶ・押した人の一覧を見る・日程を決める） |
+| RecruitmentPolicy | answerDates | 「行きたい！」を押していて、見送りになっていないとき。日程が決まったあとは false（候補の日時に 〇× を付ける） |
 | PostPolicy | update / delete | 投稿の user_id がログイン中のユーザーと同じとき |
 | UserPolicy | viewX | 本人か、どちらかの募集で承認した・承認された相手のとき（X を見る） |
 | UserPolicy | follow / report | 相手がログイン中のユーザー自身ではないとき |
@@ -118,12 +121,21 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 承認できるのは募集人数まで。募集人数は「自分のほかに何人か」とする（2人なら、2人まで承認できる）
 - 同時に承認しても人数を超えないように、募集の行をロックしてから人数を数える
 
+### 日程を決めるルール（F-17）
+
+- 〇× を付けられるのは、「行きたい！」を押していて、見送りになっていない人。その募集の候補にだけ付けられる
+- 募集した本人は、押した人の 〇× を見て、日にちで絞り込める（その日が 〇 の人だけ表示）
+- 日程を決められるのは、**承認した人が1人以上いて、その全員が 〇 の候補**だけ。過ぎた候補には決められない
+- 決めたら、event_at を決まった日時にし、date_decided_at に今の時刻を入れる。2回押されても1回分になるように、募集の行をロックする
+- 決めたあとは、候補の日時・〇× を変えられない（取り消しは作らない）
+
 ### 通知が届く・消えるルール（F-16）
 
 | 操作 | 届く相手 | 通知が消えるとき |
 |------|---------|-----------------|
 | 「行きたい！」を押す | 募集した人 | 「行きたい！」を取り消したとき |
 | 承認・見送りにする | 「行きたい！」を押した人 | 返事待ちに戻したとき、別の返事に変えたとき（新しい通知だけ残す）、「行きたい！」を取り消したとき |
+| 日程を決める | 承認された人 | （消えない） |
 
 - 同じ返事をもう一度送っても、通知は増えない
 - 募集を削除したとき・退会したときは、関係する通知も消す（リンク切れを防ぎ、退会した人の名前を残さないため）
@@ -167,6 +179,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の詳細 | 「行きたい！」を押した人の一覧（F-08）は、募集した本人にだけ表示する |
 | 募集の詳細 | 返事（返事待ち・選ばれた・ご縁がなかった）は、「行きたい！」を押した本人にだけ表示する |
 | ヘッダー | 🔔 は、ログインしている人にいつも表示する。まだ見ていない通知があるときだけ数を出す |
+| 募集の詳細 | 〇× の欄は、「行きたい！」を押した本人にだけ表示する。ほかの人の 〇× と「日程を決める」は、募集した本人にだけ表示する |
+| 募集の詳細・カード | 日程が決まったら、決まった日時だけを「決定」の印つきで出す。決まる前は、カードには一番早い候補と「ほか○件」を出す |
 | 通知の一覧 | 新しい順に20件ずつ。まだ見ていなかった通知は背景をピンクにする。見たあとも残す |
 | プロフィール | X は、本人と、一緒に行く人（承認した人・承認された人）にだけ表示する。承認を取り消すと見えなくなる |
 | プロフィール | その人の募集（過去の募集も含む）と投稿を表示する |
@@ -183,6 +197,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
     Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
+
+    Route::put('/recruitments/{recruitment}/answers', [CandidateDateAnswerController::class, 'update'])->name('recruitments.answers.update');
+    Route::post('/recruitments/{recruitment}/date', [DateDecisionController::class, 'store'])->name('recruitments.date.decide');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
@@ -226,6 +243,7 @@ require __DIR__.'/auth.php';
 | F-14 年齢の範囲表示 | US-19 | users.show（ログイン時だけ表示） |
 | F-15 フォロー | US-20, US-21 | users.follow（Ajax）, users.show |
 | F-16 通知 | US-23 | notifications.index |
+| F-17 日程（候補の日時・〇×・決める） | US-24 | recruitments.store / update（候補の日時）, recruitments.answers.update, recruitments.date.decide |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

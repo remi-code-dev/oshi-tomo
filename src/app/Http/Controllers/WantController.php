@@ -6,6 +6,7 @@ use App\Enums\WantStatus;
 use App\Http\Requests\UpdateWantRequest;
 use App\Models\Recruitment;
 use App\Models\User;
+use App\Notifications\NewMessage;
 use App\Notifications\RecruitmentWanted;
 use App\Notifications\WantReplied;
 use Illuminate\Http\JsonResponse;
@@ -40,6 +41,7 @@ class WantController extends Controller
                     ->where('data->user_id', $user->id)
                     ->delete();
                 $this->deleteReplyNotification($recruitment, $user);
+                $this->deleteMessageNotification($recruitment, $user);
 
                 // 取り消したら、候補の日時への 〇× も消す（Issue #33）
                 DB::table('candidate_date_user')
@@ -100,6 +102,11 @@ class WantController extends Controller
             if ($status !== WantStatus::Pending) {
                 $user->notify(new WantReplied($locked, $status));
             }
+
+            // 承認が外れたら部屋に入れなくなるので、メッセージの通知も消す（押すと 403 になるのを防ぐ。Issue #35）
+            if ($status !== WantStatus::Approved) {
+                $this->deleteMessageNotification($locked, $user);
+            }
         });
 
         $message = match ($status) {
@@ -118,6 +125,17 @@ class WantController extends Controller
     {
         $user->notifications()
             ->where('type', WantReplied::class)
+            ->where('data->recruitment_id', $recruitment->id)
+            ->delete();
+    }
+
+    /**
+     * この募集の、新しいメッセージの通知を消す（Issue #35）
+     */
+    private function deleteMessageNotification(Recruitment $recruitment, User $user): void
+    {
+        $user->notifications()
+            ->where('type', NewMessage::class)
             ->where('data->recruitment_id', $recruitment->id)
             ->delete();
     }

@@ -183,6 +183,27 @@ class MessageTest extends TestCase
         $this->assertSame(2, $approved->unreadNotifications()->count());
     }
 
+    public function test_message_notifications_are_deleted_when_user_leaves_the_room(): void
+    {
+        $owner = $this->recruitment->user;
+        $cancelled = $this->wantedUser('approved'); // 承認を取り消される人
+        $left = $this->wantedUser('approved'); // 自分で「行きたい！」を取り消す人
+        $stays = $this->wantedUser('approved');
+
+        $other = Recruitment::factory()->create(['event_at' => now()->addDays(5)]);
+        $cancelled->notify(new NewMessage($other)); // ほかの部屋の通知は残る
+        $this->send($owner);
+
+        $this->actingAs($owner)
+            ->patch(route('recruitments.wants.update', [$this->recruitment, $cancelled]), ['status' => 'pending'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($left)->postJson(route('recruitments.want', $this->recruitment))->assertOk();
+
+        $this->assertSame($other->id, $cancelled->notifications()->where('type', NewMessage::class)->sole()->data['recruitment_id']);
+        $this->assertSame(0, $left->notifications()->where('type', NewMessage::class)->count());
+        $this->assertSame(1, $stays->notifications()->where('type', NewMessage::class)->count());
+    }
+
     public function test_index_shows_only_my_rooms_in_order_of_latest_message(): void
     {
         $user = $this->wantedUser('approved'); // 「コラボカフェ」に承認されている

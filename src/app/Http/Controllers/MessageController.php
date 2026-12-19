@@ -7,6 +7,7 @@ use App\Http\Requests\StoreMessageRequest;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\NewMessage;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -56,6 +57,7 @@ class MessageController extends Controller
         $this->authorize('message', $recruitment); // 募集した本人か、承認された人だけ（それ以外は 403）
 
         $messages = $recruitment->messages()->with('user')->get();
+        $members = $this->members($recruitment); // 画面の上に出すメンバー
 
         // この部屋の通知だけを既読にする（ほかの通知はそのまま残す）
         $request->user()->unreadNotifications()
@@ -63,7 +65,7 @@ class MessageController extends Controller
             ->where('data->recruitment_id', $recruitment->id)
             ->update(['read_at' => now()]);
 
-        return view('messages.show', compact('recruitment', 'messages'));
+        return view('messages.show', compact('recruitment', 'messages', 'members'));
     }
 
     /**
@@ -77,12 +79,8 @@ class MessageController extends Controller
         $message->user()->associate($sender);
         $message->save();
 
-        // 部屋のメンバー（募集した人と、承認された人）のうち、自分以外
-        $members = $recruitment->wantedUsers()
-            ->wherePivot('status', WantStatus::Approved->value)
-            ->get()
-            ->push($recruitment->user)
-            ->reject(fn (User $user) => $user->id === $sender->id);
+        // 部屋のメンバーのうち、自分以外
+        $members = $this->members($recruitment)->reject(fn (User $user) => $user->id === $sender->id);
 
         // この部屋の、まだ読んでいない通知がある人には送らない（通知が何件もたまらないように）
         $receivers = $members->reject(function (User $user) use ($recruitment) {
@@ -94,5 +92,20 @@ class MessageController extends Controller
         Notification::send($receivers, new NewMessage($recruitment));
 
         return redirect()->route('recruitments.messages.show', $recruitment);
+    }
+
+    /**
+     * 部屋のメンバー：募集した人（先頭）と、承認された人（承認された順）
+     *
+     * @return Collection<int, User>
+     */
+    private function members(Recruitment $recruitment): Collection
+    {
+        $approvedUsers = $recruitment->wantedUsers()
+            ->wherePivot('status', WantStatus::Approved->value)
+            ->orderByPivot('updated_at')
+            ->get();
+
+        return $approvedUsers->prepend($recruitment->user);
     }
 }

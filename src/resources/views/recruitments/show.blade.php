@@ -72,6 +72,14 @@
                 <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-800">{{ $recruitment->description }}</p>
             @endif
 
+            {{-- メッセージの部屋へ（Issue #35）。承認された人と、承認した人がいる募集した本人にだけ出す --}}
+            @if ($canOpenMessages)
+                <a href="{{ route('recruitments.messages.show', $recruitment) }}"
+                   class="mt-6 block w-full rounded-md border border-pink-300 py-3 text-center font-bold text-pink-600 hover:bg-pink-50">
+                    💬 メッセージを開く
+                </a>
+            @endif
+
             {{-- 「行きたい！」ボタン（Figma 02 の状態の表を参照） --}}
             <div class="mt-6">
                 @guest

@@ -32,7 +32,8 @@ class RecruitmentPolicy
      */
     public function want(User $user, Recruitment $recruitment): bool
     {
-        return $user->id !== $recruitment->user_id;
+        // 締め切った募集は、押すことも取り消すこともできない（Issue #34）
+        return $user->id !== $recruitment->user_id && ! $recruitment->isClosed();
     }
 
     /**
@@ -41,7 +42,8 @@ class RecruitmentPolicy
      */
     public function answerDates(User $user, Recruitment $recruitment): bool
     {
-        if ($recruitment->date_decided_at !== null) {
+        // 日程が決まった・締め切った募集には付けられない（Issue #34）
+        if ($recruitment->date_decided_at !== null || $recruitment->isClosed()) {
             return false;
         }
 
@@ -57,5 +59,22 @@ class RecruitmentPolicy
     public function selectMember(User $user, Recruitment $recruitment): bool
     {
         return $user->id === $recruitment->user_id;
+    }
+
+    /**
+     * 承認・見送りを変えられるのは、募集した本人で、締め切っていない募集だけ（Issue #34）
+     * 日程を決めたあとに人が変わると、「承認した人全員が〇」が崩れるため
+     */
+    public function changeMember(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id === $recruitment->user_id && ! $recruitment->isClosed();
+    }
+
+    /**
+     * 手動で締め切れるのは、募集した本人で、まだ締め切っていない募集だけ（Issue #34）
+     */
+    public function close(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id === $recruitment->user_id && ! $recruitment->isClosed();
     }
 }

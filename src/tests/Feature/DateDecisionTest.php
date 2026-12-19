@@ -9,6 +9,7 @@ use App\Models\Recruitment;
 use App\Models\User;
 use App\Models\Work;
 use App\Notifications\DateDecided;
+use App\Notifications\RecruitmentClosed;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\PrefectureSeeder;
 use Database\Seeders\WorkSeeder;
@@ -77,10 +78,10 @@ class DateDecisionTest extends TestCase
         $this->assertNotNull($recruitment->date_decided_at);
         $this->assertSame($this->early->starts_at->toDateTimeString(), $recruitment->event_at->toDateTimeString());
 
-        // 承認した人にだけ通知が届く
+        // 承認した人には「日程が決まった」、返事待ちの人には「締め切られた」が届く（#34）
         $this->assertSame(DateDecided::class, $a->notifications()->sole()->type);
         $this->assertSame(1, $b->notifications()->count());
-        $this->assertSame(0, $pending->notifications()->count());
+        $this->assertSame(RecruitmentClosed::class, $pending->notifications()->sole()->type);
 
         // 通知の一覧に、決まった日時が出る
         $this->actingAs($a)->get(route('notifications.index'))

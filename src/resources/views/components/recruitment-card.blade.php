@@ -18,6 +18,9 @@
             {{-- 日時が過ぎた募集（プロフィールの募集一覧で出る）には「終了」を付ける --}}
             @if ($recruitment->event_at->isPast())
                 <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">終了</span>
+            @elseif ($recruitment->closed_at)
+                {{-- 締め切った募集（Issue #34）。一覧からは消さずに、印を付ける --}}
+                <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">締め切り</span>
             @endif
             {{ $recruitment->title }}
         </h2>

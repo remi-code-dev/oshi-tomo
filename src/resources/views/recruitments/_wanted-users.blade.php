@@ -40,7 +40,12 @@
                     <span class="truncate text-sm font-medium text-gray-800 underline decoration-gray-300">{{ $wantedUser->name }}</span>
                 </a>
 
-                @if ($status === \App\Enums\WantStatus::Pending)
+                @cannot('changeMember', $recruitment)
+                    {{-- 締め切ったあとは、承認・見送りを変えられない（Issue #34） --}}
+                    <span class="shrink-0 text-xs font-bold {{ $status === \App\Enums\WantStatus::Approved ? 'text-pink-600' : 'text-gray-400' }}">
+                        {{ $status === \App\Enums\WantStatus::Approved ? '承認済み' : $status->label() }}
+                    </span>
+                @elseif ($status === \App\Enums\WantStatus::Pending)
                     <form method="POST" action="{{ route('recruitments.wants.update', [$recruitment, $wantedUser]) }}">
                         @csrf
                         @method('PATCH')
@@ -66,7 +71,7 @@
                         <input type="hidden" name="status" value="pending">
                         <button type="submit" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50">取り消す</button>
                     </form>
-                @endif
+                @endcannot
 
                 {{-- その人の 〇×（答えていない候補は「−」） --}}
                 <p class="w-full pl-10 text-xs text-gray-500">

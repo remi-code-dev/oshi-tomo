@@ -62,7 +62,7 @@ class WantController extends Controller
      */
     public function update(UpdateWantRequest $request, Recruitment $recruitment, User $user): RedirectResponse
     {
-        $this->authorize('selectMember', $recruitment); // 募集した本人でなければ 403
+        $this->authorize('changeMember', $recruitment); // 募集した本人でない・締め切った募集なら 403
 
         $status = WantStatus::from($request->validated('status'));
 

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\WantStatus;
 use App\Models\Recruitment;
 use App\Models\User;
 
@@ -32,6 +33,22 @@ class RecruitmentPolicy
     public function want(User $user, Recruitment $recruitment): bool
     {
         return $user->id !== $recruitment->user_id;
+    }
+
+    /**
+     * 候補の日時に 〇× を付けられるのは、「行きたい！」を押していて、見送りになっていない人だけ（Issue #33）
+     * 日程が決まったあとは付けられない
+     */
+    public function answerDates(User $user, Recruitment $recruitment): bool
+    {
+        if ($recruitment->date_decided_at !== null) {
+            return false;
+        }
+
+        return $recruitment->wantedUsers()
+            ->whereKey($user->id)
+            ->wherePivot('status', '!=', WantStatus::Declined->value)
+            ->exists();
     }
 
     /**

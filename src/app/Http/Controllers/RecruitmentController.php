@@ -91,7 +91,7 @@ class RecruitmentController extends Controller
      */
     public function show(Request $request, Recruitment $recruitment): View
     {
-        $recruitment->load(['user', 'work', 'category', 'prefecture'])
+        $recruitment->load(['user', 'work', 'category', 'prefecture', 'candidateDates'])
             ->loadCount('wantedUsers'); // 「行きたい！」の数（wanted_users_count）
 
         // 今見ている人の「行きたい！」への返事（押していない・ログインしていないなら null）
@@ -103,7 +103,17 @@ class RecruitmentController extends Controller
             ? $recruitment->wantedUsers()->orderByPivot('created_at')->get()
             : collect();
 
-        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers'));
+        // 候補の日時への 〇×（Issue #33）。[ユーザーの ID => [候補の ID => true（〇）/ false（×）]]
+        // 募集した本人には全員分、「行きたい！」を押した人には自分の分だけ渡す
+        $answers = DB::table('candidate_date_user')
+            ->whereIn('candidate_date_id', $recruitment->candidateDates->modelKeys())
+            ->when(! $request->user()?->can('selectMember', $recruitment), fn ($query) => $query->where('user_id', $request->user()?->id))
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn ($rows) => $rows->mapWithKeys(fn ($row) => [$row->candidate_date_id => (bool) $row->is_available]));
+        $myAnswers = $answers->get($request->user()?->id, collect());
+
+        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers'));
     }
 
     /**

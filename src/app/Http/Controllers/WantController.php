@@ -40,6 +40,12 @@ class WantController extends Controller
                     ->where('data->user_id', $user->id)
                     ->delete();
                 $this->deleteReplyNotification($recruitment, $user);
+
+                // 取り消したら、候補の日時への 〇× も消す（Issue #33）
+                DB::table('candidate_date_user')
+                    ->where('user_id', $user->id)
+                    ->whereIn('candidate_date_id', $recruitment->candidateDates()->pluck('id'))
+                    ->delete();
             }
 
             return $wanted;

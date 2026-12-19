@@ -139,6 +139,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | allow_same_oshi | BOOLEAN | NO | true | 同担 OK＝true／同担拒否＝false |
 | event_at | DATETIME | NO | - | おでかけの日時。日程が決まる前は一番遅い候補、決まったあとは決まった日時（Issue #33） |
 | date_decided_at | TIMESTAMP | YES | NULL | 日程を決めた日時。NULL はまだ決まっていない（Issue #33 で追加） |
+| closed_at | TIMESTAMP | YES | NULL | 募集を締め切った日時。NULL は募集中（Issue #34 で追加） |
 | capacity | TINYINT UNSIGNED | NO | - | 募集人数 |
 | description | TEXT | YES | NULL | 説明（任意） |
 | image_path | VARCHAR(255) | YES | NULL | 写真の保存パス（任意） |
@@ -161,6 +162,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - title：50文字以内
 - event_at：フォームからは受け取らず、候補の日時（candidate_dates）から決める
 - 日程が決まったあとは、event_at・候補の日時を変えられない
+- closed_at：日程が決まったら自動で、または募集した人が手動で入れる。一度入れたら消さない（再開はできない）
 - capacity：1〜10
 - description：1000文字以内
 - image_path：画像ファイル（1枚）
@@ -168,6 +170,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 【備考】
 - トップの募集一覧には、日時が過ぎた募集を表示しない（`event_at >= 現在`）
 - プロフィールの募集一覧には、過去の募集も表示する
+- 締め切った募集（closed_at あり）は一覧から消さず、「締め切り」の印を付ける。日時が過ぎた募集も、締め切りとして扱う
 
 ---
 
@@ -390,6 +393,7 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 | RecruitmentWanted | 募集した人 | recruitment_id, recruitment_title, user_id, user_name（「行きたい！」を押した人） |
 | WantReplied | 「行きたい！」を押した人 | recruitment_id, recruitment_title, status（`approved`／`declined`） |
 | DateDecided | 承認された人 | recruitment_id, recruitment_title, starts_at（決まった日時） |
+| RecruitmentClosed | 返事待ちの人（手動のときは承認された人も） | recruitment_id, recruitment_title |
 
 ---
 

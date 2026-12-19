@@ -43,6 +43,7 @@
 | create_candidate_dates_table | candidate_dates を作り、今ある募集の event_at を候補1つとしてコピーする | #33 | ブラッシュアップ2（12/19） |
 | create_candidate_date_user_table | candidate_date_user（〇×）を作る | #33 | ブラッシュアップ2（12/19） |
 | add_date_decided_at_to_recruitments_table | recruitments に date_decided_at を追加 | #33 | ブラッシュアップ2（12/19） |
+| add_closed_at_to_recruitments_table | recruitments に closed_at を追加し、日程が決まっている募集は締め切りにする | #34 | ブラッシュアップ2（12/19） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -91,6 +92,12 @@ Schema::create('candidate_date_user', function (Blueprint $table) {
 Schema::table('recruitments', function (Blueprint $table) {
     $table->timestamp('date_decided_at')->nullable()->after('event_at');
 });
+
+Schema::table('recruitments', function (Blueprint $table) {
+    $table->timestamp('closed_at')->nullable()->after('date_decided_at');
+});
+// このカラムができる前に日程が決まった募集は、締め切りにする
+DB::table('recruitments')->whereNotNull('date_decided_at')->update(['closed_at' => DB::raw('date_decided_at')]);
 ```
 
 ## 各マイグレーションの内容

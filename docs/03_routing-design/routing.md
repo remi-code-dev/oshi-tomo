@@ -30,10 +30,11 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の編集フォーム | GET | /recruitments/{recruitment}/edit | recruitments.edit | RecruitmentController@edit | 必要 | 自分の募集だけ | Must |
 | 募集の更新 | PUT | /recruitments/{recruitment} | recruitments.update | RecruitmentController@update | 必要 | 自分の募集だけ | Must |
 | 募集の削除 | DELETE | /recruitments/{recruitment} | recruitments.destroy | RecruitmentController@destroy | 必要 | 自分の募集だけ | Must |
-| 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外 | Must |
-| 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す） | PATCH | /recruitments/{recruitment}/wants/{user} | recruitments.wants.update | WantController@update | 必要 | 自分の募集だけ | Must |
+| 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外で、締め切っていない | Must |
+| 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す） | PATCH | /recruitments/{recruitment}/wants/{user} | recruitments.wants.update | WantController@update | 必要 | 自分の募集で、締め切っていない | Must |
 | 候補の日時に 〇× を付ける | PUT | /recruitments/{recruitment}/answers | recruitments.answers.update | CandidateDateAnswerController@update | 必要 | 「行きたい！」を押していて、見送りではない人 | Must |
 | 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
+| 募集を締め切る | POST | /recruitments/{recruitment}/close | recruitments.close | RecruitmentCloseController@store | 必要 | 自分の募集で、まだ締め切っていない | Must |
 
 ### 投稿（F-10）
 
@@ -105,8 +106,10 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | Policy | メソッド | ルール |
 |--------|---------|--------|
 | RecruitmentPolicy | update / delete | 募集の user_id がログイン中のユーザーと同じとき |
-| RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない） |
+| RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない）。締め切った募集では押すことも取り消すこともできない |
 | RecruitmentPolicy | selectMember | 募集の user_id がログイン中のユーザーと同じとき（一緒に行く人を選ぶ・押した人の一覧を見る・日程を決める） |
+| RecruitmentPolicy | changeMember | 募集した本人で、締め切っていないとき（承認・見送りを変える） |
+| RecruitmentPolicy | close | 募集した本人で、まだ締め切っていないとき（手動で締め切る） |
 | RecruitmentPolicy | answerDates | 「行きたい！」を押していて、見送りになっていないとき。日程が決まったあとは false（候補の日時に 〇× を付ける） |
 | PostPolicy | update / delete | 投稿の user_id がログイン中のユーザーと同じとき |
 | UserPolicy | viewX | 本人か、どちらかの募集で承認した・承認された相手のとき（X を見る） |
@@ -128,6 +131,13 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 日程を決められるのは、**承認した人が1人以上いて、その全員が 〇 の候補**だけ。過ぎた候補には決められない
 - 決めたら、event_at を決まった日時にし、date_decided_at に今の時刻を入れる。2回押されても1回分になるように、募集の行をロックする
 - 決めたあとは、候補の日時・〇× を変えられない（取り消しは作らない）
+- 日程を決めたら、自動で締め切る（F-18）
+
+### 締め切りのルール（F-18）
+
+- 締め切りになるのは、日程を決めたとき（自動）と、募集した人が「募集を締め切る」を押したとき（確認ダイアログを出す）。日時が過ぎた募集も、締め切りとして扱う
+- 締め切ったら再開はできない
+- 締め切った募集では、「行きたい！」を押す・取り消す、〇× を付ける、承認・見送りを変える、日程を決める、のどれもできない（日程を決めたあとに人が変わると、「承認した人全員が 〇」が崩れるため）
 
 ### 通知が届く・消えるルール（F-16）
 
@@ -136,6 +146,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 「行きたい！」を押す | 募集した人 | 「行きたい！」を取り消したとき |
 | 承認・見送りにする | 「行きたい！」を押した人 | 返事待ちに戻したとき、別の返事に変えたとき（新しい通知だけ残す）、「行きたい！」を取り消したとき |
 | 日程を決める | 承認された人 | （消えない） |
+| 日程を決める（自動の締め切り） | 返事待ちの人に「締め切られました」 | （消えない） |
+| 手動で締め切る | 返事待ちの人と承認された人に「締め切られました」 | （消えない） |
 
 - 同じ返事をもう一度送っても、通知は増えない
 - 募集を削除したとき・退会したときは、関係する通知も消す（リンク切れを防ぎ、退会した人の名前を残さないため）
@@ -175,7 +187,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 
 | 画面 | ルール |
 |------|--------|
-| 募集一覧 | 日時が過ぎた募集は表示しない。新着順 |
+| 募集一覧 | 日時が過ぎた募集は表示しない。新着順。締め切った募集は消さずに「締め切り」の印を付ける |
 | 募集の詳細 | 「行きたい！」を押した人の一覧（F-08）は、募集した本人にだけ表示する |
 | 募集の詳細 | 返事（返事待ち・選ばれた・ご縁がなかった）は、「行きたい！」を押した本人にだけ表示する |
 | ヘッダー | 🔔 は、ログインしている人にいつも表示する。まだ見ていない通知があるときだけ数を出す |
@@ -200,6 +212,7 @@ Route::middleware('auth')->group(function () {
 
     Route::put('/recruitments/{recruitment}/answers', [CandidateDateAnswerController::class, 'update'])->name('recruitments.answers.update');
     Route::post('/recruitments/{recruitment}/date', [DateDecisionController::class, 'store'])->name('recruitments.date.decide');
+    Route::post('/recruitments/{recruitment}/close', [RecruitmentCloseController::class, 'store'])->name('recruitments.close');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
@@ -244,6 +257,7 @@ require __DIR__.'/auth.php';
 | F-15 フォロー | US-20, US-21 | users.follow（Ajax）, users.show |
 | F-16 通知 | US-23 | notifications.index |
 | F-17 日程（候補の日時・〇×・決める） | US-24 | recruitments.store / update（候補の日時）, recruitments.answers.update, recruitments.date.decide |
+| F-18 締め切り | US-25 | recruitments.close, recruitments.date.decide（自動） |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

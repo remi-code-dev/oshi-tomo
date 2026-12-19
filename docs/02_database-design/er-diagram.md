@@ -92,6 +92,7 @@ erDiagram
         boolean allow_same_oshi
         datetime event_at
         timestamp date_decided_at
+        timestamp closed_at
         tinyint capacity
         text description
         varchar image_path

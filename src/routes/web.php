@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CandidateDateAnswerController;
+use App\Http\Controllers\DateDecisionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentController;
@@ -28,6 +29,9 @@ Route::middleware('auth')->group(function () {
 
     // 候補の日時に 〇× を付ける（Issue #33）
     Route::put('/recruitments/{recruitment}/answers', [CandidateDateAnswerController::class, 'update'])->name('recruitments.answers.update');
+
+    // 日程を決める（Issue #33）
+    Route::post('/recruitments/{recruitment}/date', [DateDecisionController::class, 'store'])->name('recruitments.date.decide');
 
     // 自分あての通知の一覧（Issue #32）
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -134,8 +134,13 @@ class RecruitmentController extends Controller
         $this->authorize('update', $recruitment);
 
         $data = $request->safe()->except(['image', 'candidate_dates']);
-        $dates = $this->normalizeDates($request->validated('candidate_dates'));
-        $data['event_at'] = $dates->max();
+
+        // 日程が決まったあとは、候補の日時と event_at を変えない（Issue #33）
+        $dates = null;
+        if ($recruitment->date_decided_at === null) {
+            $dates = $this->normalizeDates($request->validated('candidate_dates'));
+            $data['event_at'] = $dates->max();
+        }
 
         if ($request->hasFile('image')) {
             // 古い写真を削除してから、新しい写真を保存する
@@ -147,7 +152,9 @@ class RecruitmentController extends Controller
 
         DB::transaction(function () use ($recruitment, $data, $dates) {
             $recruitment->update($data);
-            $this->saveCandidateDates($recruitment, $dates);
+            if ($dates !== null) {
+                $this->saveCandidateDates($recruitment, $dates);
+            }
         });
 
         return redirect()->route('recruitments.show', $recruitment)

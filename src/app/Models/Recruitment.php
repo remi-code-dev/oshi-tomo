@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property \Illuminate\Support\Carbon $event_at
+ * @property \Illuminate\Support\Carbon|null $date_decided_at
+ */
 class Recruitment extends Model
 {
     /** @use HasFactory<RecruitmentFactory> */

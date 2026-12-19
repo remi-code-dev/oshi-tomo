@@ -80,6 +80,14 @@
     $candidateDates = old('candidate_dates', $recruitment?->candidateDates->map(fn ($date) => $date->starts_at->format('Y-m-d\TH:i'))->all());
     $candidateErrors = array_merge($errors->get('candidate_dates'), ...array_values($errors->get('candidate_dates.*')));
 @endphp
+@if ($recruitment?->date_decided_at)
+{{-- 日程が決まったあとは、日時を変えられない（Issue #33） --}}
+<div>
+    <x-input-label value="日時" />
+    <p class="mt-1 text-sm text-gray-900">{{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }}（決定）</p>
+    <p class="mt-1 text-xs text-gray-500">日程が決まったので、日時は変えられません</p>
+</div>
+@else
 <div x-data="{ dates: @js($candidateDates ?: ['']) }">
     <x-input-label value="候補の日時" />
     <p class="mt-1 text-xs text-gray-500">行ける日時を5個まで入れられます。「行きたい！」を押した人が〇×を付けます</p>
@@ -98,6 +106,7 @@
             class="mt-2 text-sm font-bold text-pink-600 hover:text-pink-700">＋ 候補を追加</button>
     <x-input-error :messages="array_unique($candidateErrors)" class="mt-2" />
 </div>
+@endif
 
 {{-- エリア --}}
 <div>

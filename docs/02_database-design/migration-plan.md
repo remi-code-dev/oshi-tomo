@@ -44,6 +44,7 @@
 | create_candidate_date_user_table | candidate_date_user（〇×）を作る | #33 | ブラッシュアップ2（12/19） |
 | add_date_decided_at_to_recruitments_table | recruitments に date_decided_at を追加 | #33 | ブラッシュアップ2（12/19） |
 | add_closed_at_to_recruitments_table | recruitments に closed_at を追加し、日程が決まっている募集は締め切りにする | #34 | ブラッシュアップ2（12/19） |
+| create_messages_table | messages（募集ごとのメッセージ）を作る | #35 | ブラッシュアップ3（12/19） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -98,6 +99,15 @@ Schema::table('recruitments', function (Blueprint $table) {
 });
 // このカラムができる前に日程が決まった募集は、締め切りにする
 DB::table('recruitments')->whereNotNull('date_decided_at')->update(['closed_at' => DB::raw('date_decided_at')]);
+
+Schema::create('messages', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('recruitment_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+    $table->text('body');
+    $table->timestamps();
+    $table->index(['recruitment_id', 'created_at']);
+});
 ```
 
 ## 各マイグレーションの内容

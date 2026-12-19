@@ -42,4 +42,14 @@ class RecruitmentFactory extends Factory
             'description' => fake()->optional()->realText(100),
         ];
     }
+
+    /**
+     * 募集を作ったら、日時（event_at）を候補1つとして作る（本物の募集と同じ形にするため。Issue #33）
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Recruitment $recruitment) {
+            $recruitment->candidateDates()->create(['starts_at' => $recruitment->event_at]);
+        });
+    }
 }

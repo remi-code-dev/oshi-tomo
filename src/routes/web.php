@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CandidateDateAnswerController;
 use App\Http\Controllers\DateDecisionController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentCloseController;
@@ -39,6 +40,11 @@ Route::middleware('auth')->group(function () {
 
     // 自分あての通知の一覧（Issue #32）
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+
+    // 募集ごとのメッセージ（Issue #35）。一覧・部屋・送信
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/recruitments/{recruitment}/messages', [MessageController::class, 'show'])->name('recruitments.messages.show');
+    Route::post('/recruitments/{recruitment}/messages', [MessageController::class, 'store'])->name('recruitments.messages.store');
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

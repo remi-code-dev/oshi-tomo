@@ -77,4 +77,20 @@ class RecruitmentPolicy
     {
         return $user->id === $recruitment->user_id && ! $recruitment->isClosed();
     }
+
+    /**
+     * メッセージの部屋を見る・送ることができるのは、募集した本人と、承認された人だけ（Issue #35）
+     * 締め切ったあとや日時が過ぎたあとも使える（待ち合わせの連絡やお礼のため）
+     */
+    public function message(User $user, Recruitment $recruitment): bool
+    {
+        if ($user->id === $recruitment->user_id) {
+            return true;
+        }
+
+        return $recruitment->wantedUsers()
+            ->whereKey($user->id)
+            ->wherePivot('status', WantStatus::Approved->value)
+            ->exists();
+    }
 }

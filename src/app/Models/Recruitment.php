@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property \Illuminate\Support\Carbon $event_at
@@ -101,6 +102,26 @@ class Recruitment extends Model
     public function candidateDates(): HasMany
     {
         return $this->hasMany(CandidateDate::class)->orderBy('starts_at');
+    }
+
+    /**
+     * この募集の部屋のメッセージ（Issue #35）。古い順
+     *
+     * @return HasMany<Message, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * 最後のメッセージ（Issue #35）。メッセージの一覧に出す
+     *
+     * @return HasOne<Message, $this>
+     */
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
     }
 
     /**

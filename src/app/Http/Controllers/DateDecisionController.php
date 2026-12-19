@@ -6,6 +6,7 @@ use App\Enums\WantStatus;
 use App\Http\Requests\DecideDateRequest;
 use App\Models\Recruitment;
 use App\Notifications\DateDecided;
+use App\Notifications\RecruitmentClosed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -27,6 +28,9 @@ class DateDecisionController extends Controller
 
             if ($locked->date_decided_at !== null) {
                 throw ValidationException::withMessages(['candidate_date_id' => '日程はもう決まっています。']);
+            }
+            if ($locked->closed_at !== null) {
+                throw ValidationException::withMessages(['candidate_date_id' => '締め切った募集は、日程を決められません。']);
             }
 
             // この募集の候補でなければ 404
@@ -51,12 +55,19 @@ class DateDecisionController extends Controller
             }
 
             // 決まった日時を event_at に入れる（一覧・カード・「終了」の表示は event_at を使う）
+            // 日程が決まったら、自動で締め切る（Issue #34）
             $locked->forceFill([
                 'event_at' => $candidateDate->starts_at,
                 'date_decided_at' => now(),
+                'closed_at' => now(),
             ])->save();
 
+            // 承認した人には「日程が決まった」、返事待ちの人には「締め切られた」と知らせる（見送りの人には送らない）
             Notification::send($approvedUsers, new DateDecided($locked));
+            Notification::send(
+                $locked->wantedUsers()->wherePivot('status', WantStatus::Pending->value)->get(),
+                new RecruitmentClosed($locked),
+            );
 
             return $locked;
         });

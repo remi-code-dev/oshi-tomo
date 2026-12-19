@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property \Illuminate\Support\Carbon $event_at
  * @property \Illuminate\Support\Carbon|null $date_decided_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
  */
 class Recruitment extends Model
 {
@@ -44,8 +45,18 @@ class Recruitment extends Model
         return [
             'event_at' => 'datetime',
             'date_decided_at' => 'datetime',
+            'closed_at' => 'datetime',
             'allow_same_oshi' => 'boolean',
         ];
+    }
+
+    /**
+     * 締め切りかどうか（Issue #34）
+     * 締め切った（日程が決まった・手動で締め切った）募集と、日時が過ぎた募集は、締め切りとして扱う
+     */
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null || $this->event_at->isPast();
     }
 
     /**

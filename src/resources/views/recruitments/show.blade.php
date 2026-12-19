@@ -13,7 +13,15 @@
         @endif
 
         <div class="px-4">
-            <h1 class="mt-4 text-xl font-bold text-gray-900">{{ $recruitment->title }}</h1>
+            <h1 class="mt-4 text-xl font-bold text-gray-900">
+                {{-- 締め切った募集には「締め切り」、日時が過ぎた募集には「終了」を付ける（Issue #34） --}}
+                @if ($recruitment->event_at->isPast())
+                    <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">終了</span>
+                @elseif ($recruitment->closed_at)
+                    <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">締め切り</span>
+                @endif
+                {{ $recruitment->title }}
+            </h1>
 
             {{-- 募集した人。押すとプロフィール（#10）へ --}}
             <a href="{{ route('users.show', $recruitment->user) }}"
@@ -67,13 +75,18 @@
             {{-- 「行きたい！」ボタン（Figma 02 の状態の表を参照） --}}
             <div class="mt-6">
                 @guest
-                    {{-- ログインしていない人 --}}
-                    <a href="{{ route('login') }}"
-                       class="block w-full rounded-md border border-gray-300 py-3 text-center font-bold text-gray-700 hover:bg-gray-50">
-                        ログインして「行きたい！」を押す
-                    </a>
+                    @if ($recruitment->isClosed())
+                        {{-- 締め切った募集（Issue #34） --}}
+                        <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-500">この募集は締め切りました</p>
+                    @else
+                        {{-- ログインしていない人 --}}
+                        <a href="{{ route('login') }}"
+                           class="block w-full rounded-md border border-gray-300 py-3 text-center font-bold text-gray-700 hover:bg-gray-50">
+                            ログインして「行きたい！」を押す
+                        </a>
+                    @endif
                 @else
-                    @can('want', $recruitment)
+                    @cannot('selectMember', $recruitment)
                         {{--
                             他の人の募集：Alpine.js で、ページを再読み込みせずに押す・取り消す
                             fetch で POST → WantController が JSON {wanted, count} を返す → 表示を切り替える
@@ -107,16 +120,25 @@
                                 }
                             },
                         }">
-                            <button type="button" @click="toggle()" :disabled="loading"
-                                    :class="wanted ? 'bg-pink-500 text-white hover:bg-pink-600' : 'border border-pink-300 text-pink-600 hover:bg-pink-50'"
-                                    class="w-full rounded-md py-3 font-bold disabled:opacity-50">
-                                <span x-text="wanted ? '♥ 行きたい！済み' : '♡ 行きたい！'"></span>
-                                （<span x-text="count"></span>）
-                            </button>
+                            @can('want', $recruitment)
+                                <button type="button" @click="toggle()" :disabled="loading"
+                                        :class="wanted ? 'bg-pink-500 text-white hover:bg-pink-600' : 'border border-pink-300 text-pink-600 hover:bg-pink-50'"
+                                        class="w-full rounded-md py-3 font-bold disabled:opacity-50">
+                                    <span x-text="wanted ? '♥ 行きたい！済み' : '♡ 行きたい！'"></span>
+                                    （<span x-text="count"></span>）
+                                </button>
+                            @else
+                                {{-- 締め切った募集：押すことも取り消すこともできない（Issue #34） --}}
+                                <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-500">
+                                    この募集は締め切りました（♡ {{ $recruitment->wanted_users_count }}）
+                                </p>
+                            @endcan
 
-                            {{-- 返事の表示（Issue #11）。押した本人にだけ見える --}}
-                            <p x-show="status === 'pending'" @if ($myStatus !== \App\Enums\WantStatus::Pending) style="display: none" @endif
-                               class="mt-3 text-center text-sm text-gray-500">募集した人の返事を待っています</p>
+                            {{-- 返事の表示（Issue #11）。押した本人にだけ見える。締め切ったあとは「返事待ち」を出さない --}}
+                            @unless ($recruitment->isClosed())
+                                <p x-show="status === 'pending'" @if ($myStatus !== \App\Enums\WantStatus::Pending) style="display: none" @endif
+                                   class="mt-3 text-center text-sm text-gray-500">募集した人の返事を待っています</p>
+                            @endunless
 
                             @if ($myStatus === \App\Enums\WantStatus::Approved)
                                 <p x-show="status === 'approved'"
@@ -132,7 +154,8 @@
                                 候補の日時に 〇× を付ける（Issue #33）。見送りになった人・日程が決まったあとは出さない
                                 「行きたい！」を押す前は隠しておき、押したらすぐ出す（x-show）
                             --}}
-                            @if ($myStatus !== \App\Enums\WantStatus::Declined && $recruitment->date_decided_at === null)
+                            {{-- 押す前の人にも出しておく（押したらすぐ見えるように）ので、answerDates ではなく、ここで条件を書く --}}
+                            @if ($myStatus !== \App\Enums\WantStatus::Declined && ! $recruitment->isClosed() && $recruitment->date_decided_at === null)
                                 <form method="POST" action="{{ route('recruitments.answers.update', $recruitment) }}"
                                       x-show="wanted" @unless ($myStatus) style="display: none" @endunless
                                       class="mt-4 rounded-md border border-gray-200 p-4">
@@ -164,15 +187,29 @@
                             @endif
                         </div>
                     @else
-                        {{-- 自分の募集：件数だけ表示する（押せない） --}}
+                        {{-- 自分の募集：件数だけ表示する（押せない）。締め切ったら、そのことも出す --}}
                         <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-600">
-                            ♡ 行きたい！（{{ $recruitment->wanted_users_count }}）
+                            @if ($recruitment->isClosed())
+                                この募集は締め切りました（♡ {{ $recruitment->wanted_users_count }}）
+                            @else
+                                ♡ 行きたい！（{{ $recruitment->wanted_users_count }}）
+                            @endif
                         </p>
                         @include('recruitments._wanted-users')
-                        @if ($recruitment->date_decided_at === null)
+                        @if (! $recruitment->isClosed())
                             @include('recruitments._decide-date')
                         @endif
-                    @endcan
+
+                        {{-- 手動で締め切る（Issue #34）。再開はできないので、確認してから送る --}}
+                        @can('close', $recruitment)
+                            <form method="POST" action="{{ route('recruitments.close', $recruitment) }}" class="mt-6"
+                                  onsubmit="return confirm('募集を締め切りますか？締め切ると、再開はできません。')">
+                                @csrf
+                                <button type="submit" class="w-full rounded-md border border-gray-300 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">募集を締め切る</button>
+                                <p class="mt-1 text-center text-xs text-gray-500">締め切ると、新しく「行きたい！」を押せなくなります</p>
+                            </form>
+                        @endcan
+                    @endcannot
                 @endguest
             </div>
 

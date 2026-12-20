@@ -4,14 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\WantStatus;
 use App\Http\Requests\StoreMessageRequest;
-use App\Models\Message;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\NewMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
@@ -48,9 +46,9 @@ class MessageController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        $this->hideBlockedMessages($recruitments->getCollection()->pluck('latestMessage')->filter(), $user->blockedUsers()->pluck('users.id'));
+        $blockedIds = $user->blockedUsers()->pluck('users.id'); // ブロックした人の本文は一覧に出さない（Issue #16）
 
-        return view('messages.index', compact('recruitments'));
+        return view('messages.index', compact('recruitments', 'blockedIds'));
     }
 
     /**
@@ -61,8 +59,7 @@ class MessageController extends Controller
         $this->authorize('message', $recruitment); // 募集した本人か、承認された人だけ（それ以外は 403）
 
         $messages = $recruitment->messages()->with('user')->get();
-        $blockedIds = $request->user()->blockedUsers()->pluck('users.id');
-        $this->hideBlockedMessages($messages, $blockedIds);
+        $blockedIds = $request->user()->blockedUsers()->pluck('users.id'); // ブロックした人の本文は、押したときだけ見せる（Issue #16）
         $members = $this->members($recruitment); // 画面の上に出すメンバー
         $hasBlockedMember = $recruitment->hasMemberBlockedBy($request->user()); // 注意を出すか（Issue #16）
 
@@ -90,9 +87,8 @@ class MessageController extends Controller
         $members = $this->members($recruitment)->reject(fn (User $user) => $user->id === $sender->id);
 
         // この部屋の、まだ読んでいない通知がある人には送らない（通知が何件もたまらないように）
-        // 送った人をブロックしている人にも送らない（Issue #16）
-        $blockerIds = DB::table('blocks')->where('blocked_id', $sender->id)->pluck('blocker_id');
-        $receivers = $members->whereNotIn('id', $blockerIds)->reject(function (User $user) use ($recruitment) {
+        // 送った人をブロックしている人にも送る（集合場所の変更などに気づけるように。誰からかは通知に出ない。Issue #16）
+        $receivers = $members->reject(function (User $user) use ($recruitment) {
             return $user->unreadNotifications()
                 ->where('type', NewMessage::class)
                 ->where('data->recruitment_id', $recruitment->id)
@@ -101,20 +97,6 @@ class MessageController extends Controller
         Notification::send($receivers, new NewMessage($recruitment));
 
         return redirect()->route('recruitments.messages.show', $recruitment);
-    }
-
-    /**
-     * 自分がブロックした人のメッセージの本文を、決まった文に置き換える（Issue #16）
-     * 画面で隠すだけだとページのソースから読めるので、画面に渡す前に置き換える（保存はしない）
-     *
-     * @param Collection<int, Message> $messages
-     * @param Collection<int, int> $blockedIds 自分がブロックした人の ID
-     */
-    private function hideBlockedMessages(Collection $messages, Collection $blockedIds): void
-    {
-        $messages->whereIn('user_id', $blockedIds)->each(function (Message $message) {
-            $message->body = Message::HIDDEN_BODY;
-        });
     }
 
     /**

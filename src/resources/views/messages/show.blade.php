@@ -34,8 +34,17 @@
                                 <a href="{{ route('users.show', $message->user) }}" class="font-medium text-gray-700 hover:underline">{{ $message->user->name }}</a>
                                 <span class="ml-1 text-gray-400">{{ $message->created_at->isoFormat('M/D HH:mm') }}</span>
                             </p>
-                            {{-- ブロックした人の本文は、コントローラーで決まった文に置き換えてある（Issue #16） --}}
-                            <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm {{ $blockedIds->contains($message->user_id) ? 'italic text-gray-400' : 'text-gray-800' }}">{{ $message->body }}</p>
+                            @if ($blockedIds->contains($message->user_id))
+                                {{-- ブロックした人の本文は、「表示する」を押したときだけ見せる（Issue #16） --}}
+                                {{-- ずっと隠すと、集合場所の変更などに気づけず危ないため、自分で読めるようにする --}}
+                                <div x-data="{ shown: false }" class="mt-1 inline-block max-w-full rounded-lg bg-gray-100 px-3 py-2 text-sm">
+                                    <p x-show="!shown" class="italic text-gray-400">{{ \App\Models\Message::HIDDEN_BODY }}</p>
+                                    <p x-show="shown" style="display: none" class="whitespace-pre-line break-words text-gray-800">{{ $message->body }}</p>
+                                    <button type="button" @click="shown = !shown" x-text="shown ? '隠す' : '表示する'" class="mt-1 text-xs text-gray-500 underline hover:text-gray-700">表示する</button>
+                                </div>
+                            @else
+                                <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $message->body }}</p>
+                            @endif
                         </div>
                     </li>
                 @endif

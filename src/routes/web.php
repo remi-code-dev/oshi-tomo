@@ -67,4 +67,8 @@ Route::resource('recruitments', RecruitmentController::class)->only(['index', 's
 // プロフィールも、ログインしていなくても見られる（Issue #10）
 Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
 
+// 利用規約・プライバシーポリシー（Issue #16）。文章を出すだけなので、コントローラーは作らない
+Route::view('/terms', 'legal.terms')->name('terms');
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+
 require __DIR__.'/auth.php';

@@ -36,6 +36,14 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
 | 募集を締め切る | POST | /recruitments/{recruitment}/close | recruitments.close | RecruitmentCloseController@store | 必要 | 自分の募集で、まだ締め切っていない | Must |
 
+### メッセージ（F-19）
+
+| 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
+|-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
+| メッセージの一覧 | GET | /messages | messages.index | MessageController@index | 必要 | （自分が入っている部屋だけ表示される） | Must |
+| メッセージの部屋 | GET | /recruitments/{recruitment}/messages | recruitments.messages.show | MessageController@show | 必要 | 募集した本人と、承認された人 | Must |
+| メッセージの送信 | POST | /recruitments/{recruitment}/messages | recruitments.messages.store | MessageController@store | 必要 | 募集した本人と、承認された人 | Must |
+
 ### 投稿（F-10）
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
@@ -111,6 +119,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | RecruitmentPolicy | changeMember | 募集した本人で、締め切っていないとき（承認・見送りを変える） |
 | RecruitmentPolicy | close | 募集した本人で、まだ締め切っていないとき（手動で締め切る） |
 | RecruitmentPolicy | answerDates | 「行きたい！」を押していて、見送りになっていないとき。日程が決まったあとは false（候補の日時に 〇× を付ける） |
+| RecruitmentPolicy | message | 募集した本人か、承認された人のとき（メッセージの部屋を見る・送る）。締め切り・日時は関係しない |
 | PostPolicy | update / delete | 投稿の user_id がログイン中のユーザーと同じとき |
 | UserPolicy | viewX | 本人か、どちらかの募集で承認した・承認された相手のとき（X を見る） |
 | UserPolicy | follow / report | 相手がログイン中のユーザー自身ではないとき |
@@ -139,6 +148,14 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 締め切ったら再開はできない
 - 締め切った募集では、「行きたい！」を押す・取り消す、〇× を付ける、承認・見送りを変える、日程を決める、のどれもできない（日程を決めたあとに人が変わると、「承認した人全員が 〇」が崩れるため）
 
+### メッセージのルール（F-19）
+
+- 1つの募集に1つの部屋。メンバーは、募集した人と承認された人
+- 送れるのは文字だけ、1000文字まで
+- 締め切ったあと・日時が過ぎたあとも送れる。承認を取り消されたら、見ることも送ることもできない（403）
+- 送ったら、自分以外のメンバーに通知する。同じ部屋の、まだ読んでいないメッセージの通知がある人には送らない
+- 部屋を開くと、その部屋のメッセージの通知だけが既読になる
+
 ### 通知が届く・消えるルール（F-16）
 
 | 操作 | 届く相手 | 通知が消えるとき |
@@ -148,6 +165,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 日程を決める | 承認された人 | （消えない） |
 | 日程を決める（自動の締め切り） | 返事待ちの人に「締め切られました」 | （消えない） |
 | 手動で締め切る | 返事待ちの人と承認された人に「締め切られました」 | （消えない） |
+| メッセージを送る | 送った人以外のメンバー | 承認が外れたとき（見送り・返事待ちに戻す・「行きたい！」の取り消し）。部屋に入れなくなるため |
 
 - 同じ返事をもう一度送っても、通知は増えない
 - 募集を削除したとき・退会したときは、関係する通知も消す（リンク切れを防ぎ、退会した人の名前を残さないため）
@@ -191,6 +209,10 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の詳細 | 「行きたい！」を押した人の一覧（F-08）は、募集した本人にだけ表示する |
 | 募集の詳細 | 返事（返事待ち・選ばれた・ご縁がなかった）は、「行きたい！」を押した本人にだけ表示する |
 | ヘッダー | 🔔 は、ログインしている人にいつも表示する。まだ見ていない通知があるときだけ数を出す |
+| ヘッダー | 💬 は、ログインしている人にいつも表示する（メッセージの一覧へ） |
+| 募集の詳細 | 「メッセージを開く」は、承認された人と、承認した人が1人以上いる募集した本人にだけ表示する |
+| メッセージの一覧 | 最後のメッセージが新しい順に20件ずつ。まだメッセージがない部屋は下に出す |
+| メッセージの部屋 | 古いメッセージが上。自分のメッセージは右、ほかの人のメッセージは左に名前つきで出す |
 | 募集の詳細 | 〇× の欄は、「行きたい！」を押した本人にだけ表示する。ほかの人の 〇× と「日程を決める」は、募集した本人にだけ表示する |
 | 募集の詳細・カード | 日程が決まったら、決まった日時だけを「決定」の印つきで出す。決まる前は、カードには一番早い候補と「ほか○件」を出す |
 | 通知の一覧 | 新しい順に20件ずつ。まだ見ていなかった通知は背景をピンクにする。見たあとも残す |
@@ -215,6 +237,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/recruitments/{recruitment}/close', [RecruitmentCloseController::class, 'store'])->name('recruitments.close');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/recruitments/{recruitment}/messages', [MessageController::class, 'show'])->name('recruitments.messages.show');
+    Route::post('/recruitments/{recruitment}/messages', [MessageController::class, 'store'])->name('recruitments.messages.store');
 
     Route::resource('posts', PostController::class)->except(['index', 'show']);
 
@@ -258,6 +284,7 @@ require __DIR__.'/auth.php';
 | F-16 通知 | US-23 | notifications.index |
 | F-17 日程（候補の日時・〇×・決める） | US-24 | recruitments.store / update（候補の日時）, recruitments.answers.update, recruitments.date.decide |
 | F-18 締め切り | US-25 | recruitments.close, recruitments.date.decide（自動） |
+| F-19 メッセージ | US-26 | messages.index, recruitments.messages.show / store |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 
@@ -275,6 +302,8 @@ require __DIR__.'/auth.php';
 | ログイン | login |
 | 通報フォーム（Could） | users.reports.create |
 | 通知の一覧（ブラッシュアップ1で追加。Figma にはない） | notifications.index |
+| メッセージの一覧（ブラッシュアップ3で追加。Figma にはない） | messages.index |
+| メッセージの部屋（ブラッシュアップ3で追加。Figma にはない） | recruitments.messages.show |
 
 ### 3. 他人のデータを編集・削除できてしまうルートがないか
 

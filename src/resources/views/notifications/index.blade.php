@@ -7,9 +7,14 @@
             @forelse ($notifications as $notification)
                 {{-- まだ見ていなかった通知は、背景をうすいピンクにする --}}
                 <li class="{{ $notification->read_at ? '' : 'bg-pink-50' }}">
-                    <a href="{{ route('recruitments.show', $notification->data['recruitment_id']) }}" class="block px-4 py-3 hover:bg-gray-50">
+                    {{-- メッセージの通知はメッセージの部屋へ、それ以外は募集の詳細へ --}}
+                    @php($isMessage = $notification->type === \App\Notifications\NewMessage::class)
+                    <a href="{{ $isMessage ? route('recruitments.messages.show', $notification->data['recruitment_id']) : route('recruitments.show', $notification->data['recruitment_id']) }}"
+                       class="block px-4 py-3 hover:bg-gray-50">
                         <p class="text-sm text-gray-800">
-                            @if ($notification->type === \App\Notifications\RecruitmentWanted::class)
+                            @if ($isMessage)
+                                💬「{{ $notification->data['recruitment_title'] }}」に新しいメッセージがあります
+                            @elseif ($notification->type === \App\Notifications\RecruitmentWanted::class)
                                 {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」に「行きたい！」を押しました
                             @elseif ($notification->type === \App\Notifications\RecruitmentClosed::class)
                                 「{{ $notification->data['recruitment_title'] }}」の募集は締め切られました

@@ -6,6 +6,9 @@
 
         <div class="flex items-center gap-4 text-sm">
             @auth
+                {{-- メッセージの一覧（#35）。新しいメッセージは 🔔 の通知で知らせる --}}
+                <a href="{{ route('messages.index') }}" class="text-lg hover:opacity-70" aria-label="メッセージ">💬</a>
+
                 {{-- 通知（#32）。通知がなくてもいつも出し、まだ見ていない通知があるときだけ数を出す --}}
                 @php($unreadCount = auth()->user()->unreadNotifications()->count())
                 <a href="{{ route('notifications.index') }}" class="relative text-lg hover:opacity-70"

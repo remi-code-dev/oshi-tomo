@@ -46,6 +46,9 @@ erDiagram
     candidate_dates ||--o{ candidate_date_user : "〇×を付けられる"
     users ||--o{ candidate_date_user : "〇×を付ける"
 
+    recruitments ||--o{ messages : "部屋のメッセージ"
+    users ||--o{ messages : "メッセージを送る"
+
     users {
         bigint id PK
         varchar name
@@ -179,6 +182,15 @@ erDiagram
         bigint candidate_date_id FK
         bigint user_id FK
         boolean is_available
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    messages {
+        bigint id PK
+        bigint recruitment_id FK
+        bigint user_id FK
+        text body
         timestamp created_at
         timestamp updated_at
     }

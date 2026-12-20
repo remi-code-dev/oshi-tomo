@@ -113,7 +113,13 @@ class RecruitmentController extends Controller
             ->map(fn ($rows) => $rows->mapWithKeys(fn ($row) => [$row->candidate_date_id => (bool) $row->is_available]));
         $myAnswers = $answers->get($request->user()?->id, collect());
 
-        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers'));
+        // 「メッセージを開く」ボタンを出すか（Issue #35）
+        // 承認された人と、承認した人が1人以上いる募集した本人だけ（誰もいない部屋は開いても意味がないため）
+        $canOpenMessages = $myStatus === WantStatus::Approved
+            || ($request->user()?->can('selectMember', $recruitment)
+                && $recruitment->wantedUsers()->wherePivot('status', WantStatus::Approved->value)->exists());
+
+        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers', 'canOpenMessages'));
     }
 
     /**

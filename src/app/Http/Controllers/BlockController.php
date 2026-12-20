@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -32,16 +31,7 @@ class BlockController extends Controller
     {
         $this->authorize('block', $user); // 自分自身なら 403
 
-        $me = $request->user();
-
-        // 全部成功するか、全部やめるか（ブロックしたのに承認が残る、とならないように）
-        DB::transaction(function () use ($me, $user) {
-            $me->blockedUsers()->syncWithoutDetaching([$user->id]); // もうブロックしていれば何もしない
-
-            // お互いに、相手のすべての募集から抜ける（締め切った募集も）
-            $me->leaveRecruitments($user->recruitments()->pluck('id')->all());
-            $user->leaveRecruitments($me->recruitments()->pluck('id')->all());
-        });
+        $request->user()->block($user);
 
         return redirect()->route('users.show', $user)->with('success', $user->name.' さんをブロックしました。');
     }

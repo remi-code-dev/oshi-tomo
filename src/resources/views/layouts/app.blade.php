@@ -40,6 +40,8 @@
             <main class="max-w-md mx-auto">
                 {{ $slot }}
             </main>
+
+            <x-legal-links />
         </div>
     </body>
 </html>

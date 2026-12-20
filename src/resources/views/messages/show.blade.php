@@ -45,6 +45,9 @@
                             @else
                                 <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $message->body }}</p>
                             @endif
+                            {{-- 通報（Issue #16） --}}
+                            <a href="{{ route('users.reports.create', ['user' => $message->user, 'message' => $message->id]) }}"
+                               class="mt-1 block text-xs text-gray-400 underline hover:text-gray-600">通報</a>
                         </div>
                     </li>
                 @endif

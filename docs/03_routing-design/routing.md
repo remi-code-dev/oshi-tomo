@@ -86,8 +86,19 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
 |-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
-| 通報フォーム | GET | /users/{user}/reports/create | users.reports.create | ReportController@create | 必要 | 自分以外 | Could |
-| 通報の送信 | POST | /users/{user}/reports | users.reports.store | ReportController@store | 必要 | 自分以外 | Could |
+| 通報フォーム | GET | /users/{user}/reports/create | users.reports.create | ReportController@create | 必要 | 自分以外 | Must |
+| 通報の送信 | POST | /users/{user}/reports | users.reports.store | ReportController@store | 必要 | 自分以外 | Must |
+
+- メッセージから通報するときは、フォームの URL に `?message={id}` を付ける
+
+### 利用規約・プライバシーポリシー（F-22）
+
+文章を出すだけなので、コントローラーは作らず `Route::view` で書く。
+
+| 画面・操作 | メソッド | URL | ルート名 | ログイン | 優先度 |
+|-----------|---------|-----|---------|---------|--------|
+| 利用規約 | GET | /terms | terms | 不要 | Must |
+| プライバシーポリシー | GET | /privacy | privacy | 不要 | Must |
 
 ### 会員登録・ログイン（F-01、Breeze）
 
@@ -183,6 +194,14 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 承認された人は、締め切ったあと・日時が過ぎたあとでもやめられる。2回押されても1回分になるように、募集の行をロックする
 - 「行きたい！」・〇×・その募集の通知を消す。送ったメッセージは残す
 - 締め切ったあとに空きができても、募集は再開しない（もう一度募集する機能は #46）
+
+### 通報のルール（F-11）
+
+- メッセージは、自分が入っている部屋の、通報する相手のものだけ。それ以外は 404（ほかの部屋の本文を見られないように）
+- 1人1分に1回まで。ミドルウェアの `throttle` は入力エラーも数えてしまうので、コントローラーの RateLimiter で、入力が正しい通報だけを数える。待ってもらうときは、書いた内容を残したままフォームに案内を出す
+- 通報された人のメールアドレスと、メッセージの本文をコピーして保存する
+- 「この人をブロックする」にチェックがあれば、通報とブロックをトランザクションでまとめて行う
+- 相手には知らせない。ブロックしたあとでも通報できる
 
 ### 通知が届く・消えるルール（F-16）
 
@@ -292,6 +311,8 @@ Route::middleware('auth')->group(function () {
 Route::resource('recruitments', RecruitmentController::class)->only(['index', 'show']);
 Route::resource('posts', PostController::class)->only(['index', 'show']);
 Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+Route::view('/terms', 'legal.terms')->name('terms');
+Route::view('/privacy', 'legal.privacy')->name('privacy');
 
 require __DIR__.'/auth.php';
 ```
@@ -323,6 +344,7 @@ require __DIR__.'/auth.php';
 | F-19 メッセージ | US-26 | messages.index, recruitments.messages.show / store |
 | F-20 ブロック | US-27 | blocks.index, users.block, users.unblock |
 | F-21 参加をやめる | US-28 | recruitments.leave |
+| F-22 利用規約・プライバシーポリシー | US-29 | terms, privacy |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 
@@ -338,11 +360,12 @@ require __DIR__.'/auth.php';
 | プロフィールの編集 | profile.edit |
 | 会員登録 | register |
 | ログイン | login |
-| 通報フォーム（Could） | users.reports.create |
+| 通報フォーム（ブラッシュアップ3で追加。Figma にはない） | users.reports.create |
 | 通知の一覧（ブラッシュアップ1で追加。Figma にはない） | notifications.index |
 | メッセージの一覧（ブラッシュアップ3で追加。Figma にはない） | messages.index |
 | メッセージの部屋（ブラッシュアップ3で追加。Figma にはない） | recruitments.messages.show |
 | ブロックした人の一覧（ブラッシュアップ3で追加。Figma にはない） | blocks.index |
+| 利用規約・プライバシーポリシー（ブラッシュアップ3で追加。Figma にはない） | terms / privacy |
 
 ### 3. 他人のデータを編集・削除できてしまうルートがないか
 

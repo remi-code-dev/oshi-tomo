@@ -20,7 +20,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | 7 | user_work | プロフィールの推し作品 | 中間（users × works） | F-09 | Should |
 | 8 | posts | 投稿 | メイン | F-10 | Should |
 | 9 | follows | フォロー | 中間（users × users） | F-15 | Could |
-| 10 | reports | 通報 | メイン | F-11 | Could |
+| 10 | reports | 通報 | メイン | F-11 | Must |
 | 11 | official_infos | 公式情報 | マスタ（Seeder） | F-12 | Could |
 | 12 | contacts | お問い合わせ | メイン | F-13 | Could |
 | 13 | notifications | 通知 | メイン（Laravel の通知機能） | F-16 | Must |
@@ -287,7 +287,10 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | reporter_id | BIGINT UNSIGNED | YES | NULL | 通報した人（FK → users）。退会したら NULL |
 | reported_id | BIGINT UNSIGNED | YES | NULL | 通報された人（FK → users）。退会したら NULL |
 | reported_email | VARCHAR(255) | NO | - | 通報時点の、通報された人のメールアドレス |
-| reason | TEXT | NO | - | 通報の理由 |
+| category | VARCHAR(20) | NO | - | 選んだ理由（`harassment`／`persistent`／`fake`／`solicitation`／`meeting_trouble`／`other`） |
+| reason | TEXT | YES | NULL | くわしい内容 |
+| message_id | BIGINT UNSIGNED | YES | NULL | 通報されたメッセージ（FK → messages）。プロフィールからの通報や、メッセージが消えたときは NULL |
+| message_body | TEXT | YES | NULL | 通報されたときの、メッセージの本文のコピー |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
 | updated_at | TIMESTAMP | YES | NULL | 更新日時 |
 
@@ -298,13 +301,18 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 【外部キー】
 - reporter_id REFERENCES users(id) ON DELETE SET NULL
 - reported_id REFERENCES users(id) ON DELETE SET NULL
+- message_id REFERENCES messages(id) ON DELETE SET NULL
 
 【制約（バリデーション）】
 - 自分自身は通報できない
+- reason：1000文字以内。category が `other` のときは必須
+- message_id：自分が入っている部屋の、通報する相手のメッセージだけ
+- 1人1分に1回まで（入力エラーは数えない）
 
 【備考】
 - 退会して同じメールアドレスで再登録しても、過去の通報が分かるように、通報の記録は退会後も残す
-- 退会後も通報の記録（メールアドレスを含む）を残すことを、利用規約・プライバシーポリシーに書く
+- 退会後も通報の記録（メールアドレスを含む）を残すことは、利用規約・プライバシーポリシーに書いてある
+- 本文をコピーして残すのは、退会や募集の削除でメッセージが消えると、何を書かれたか分からなくなるため
 - 管理者画面は作らない（Won't）ため、通報は開発者が DB を直接確認する
 
 ---

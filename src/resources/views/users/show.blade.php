@@ -78,6 +78,13 @@
                     <button type="submit" class="text-xs text-gray-500 underline hover:text-gray-700">この人をブロックする</button>
                 </form>
             @endif
+
+            {{-- 通報（Issue #16）。ブロックしたあとでもできる --}}
+            @unless ($isMe)
+                <p class="pt-1 text-center">
+                    <a href="{{ route('users.reports.create', $user) }}" class="text-xs text-gray-500 underline hover:text-gray-700">この人を通報する</a>
+                </p>
+            @endunless
         @endauth
     </div>
 </x-app-layout>

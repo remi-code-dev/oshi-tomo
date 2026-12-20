@@ -46,6 +46,7 @@
 | add_closed_at_to_recruitments_table | recruitments に closed_at を追加し、日程が決まっている募集は締め切りにする | #34 | ブラッシュアップ2（12/19） |
 | create_messages_table | messages（募集ごとのメッセージ）を作る | #35 | ブラッシュアップ3（12/19） |
 | create_blocks_table | blocks（ブロック）を作る | #16 | ブラッシュアップ3（12/19） |
+| create_reports_table | reports（通報）を作る | #16 | ブラッシュアップ3（12/20） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -116,6 +117,20 @@ Schema::create('blocks', function (Blueprint $table) {
     $table->foreignId('blocked_id')->constrained('users')->cascadeOnDelete();
     $table->timestamps();
     $table->unique(['blocker_id', 'blocked_id']);
+});
+
+// 証拠になるので、退会やメッセージの削除のあとも行を残す（nullOnDelete）
+Schema::create('reports', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('reporter_id')->nullable()->constrained('users')->nullOnDelete();
+    $table->foreignId('reported_id')->nullable()->constrained('users')->nullOnDelete();
+    $table->string('reported_email');
+    $table->string('category', 20);
+    $table->text('reason')->nullable();
+    $table->foreignId('message_id')->nullable()->constrained()->nullOnDelete();
+    $table->text('message_body')->nullable();
+    $table->timestamps();
+    $table->index('reported_email');
 });
 ```
 

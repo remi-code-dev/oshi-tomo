@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -57,7 +58,12 @@ class ProfileController extends Controller
         DatabaseNotification::where('data->user_id', $user->id)->delete();
         DatabaseNotification::whereIn('data->recruitment_id', $user->recruitments()->pluck('id'))->delete();
 
+        // 募集は外部キーで一緒に消えるが、写真のファイルは残るので、パスを控えておいて消す（Issue #16）
+        $imagePaths = $user->recruitments()->whereNotNull('image_path')->pluck('image_path')->all();
+
         $user->delete();
+
+        Storage::disk('public')->delete($imagePaths);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

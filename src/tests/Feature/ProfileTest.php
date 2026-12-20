@@ -3,8 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\Gender;
+use App\Models\Recruitment;
 use App\Models\User;
+use Database\Seeders\CategorySeeder;
+use Database\Seeders\PrefectureSeeder;
+use Database\Seeders\WorkSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -102,6 +107,24 @@ class ProfileTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_recruitment_photos_are_deleted_with_the_account(): void
+    {
+        Storage::fake('public');
+        $this->seed([CategorySeeder::class, PrefectureSeeder::class, WorkSeeder::class]);
+
+        $user = User::factory()->create();
+        Storage::disk('public')->put('recruitments/mine.jpg', 'photo');
+        Storage::disk('public')->put('recruitments/other.jpg', 'photo');
+        Recruitment::factory()->for($user)->create(['image_path' => 'recruitments/mine.jpg']);
+        Recruitment::factory()->for($user)->create(['image_path' => null]);
+        Recruitment::factory()->create(['image_path' => 'recruitments/other.jpg']);
+
+        $this->actingAs($user)->delete('/profile', ['password' => 'password'])->assertRedirect('/');
+
+        Storage::disk('public')->assertMissing('recruitments/mine.jpg');
+        Storage::disk('public')->assertExists('recruitments/other.jpg'); // ほかの人の写真は残る
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

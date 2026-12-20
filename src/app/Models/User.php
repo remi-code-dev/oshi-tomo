@@ -164,6 +164,21 @@ class User extends Authenticatable
     }
 
     /**
+     * 相手をブロックして、お互いの募集でのつながり（「行きたい！」・承認・〇×・通知）も消す
+     */
+    public function block(User $other): void
+    {
+        // 全部成功するか、全部やめるか（ブロックしたのに承認が残る、とならないように）
+        DB::transaction(function () use ($other) {
+            $this->blockedUsers()->syncWithoutDetaching([$other->id]); // もうブロックしていれば何もしない
+
+            // お互いに、相手のすべての募集から抜ける（締め切った募集も）
+            $this->leaveRecruitments($other->recruitments()->pluck('id')->all());
+            $other->leaveRecruitments($this->recruitments()->pluck('id')->all());
+        });
+    }
+
+    /**
      * 相手とのブロックがあるか（自分がブロックした・相手にブロックされた、のどちらでも true）
      */
     public function hasBlockWith(User $other): bool

@@ -136,6 +136,14 @@ class Recruitment extends Model
     }
 
     /**
+     * 日程が決まっていて、まだその日時が過ぎていないか（会う前の注意を出す間。Issue #36）
+     */
+    public function isDateFixedAndUpcoming(): bool
+    {
+        return $this->date_decided_at !== null && $this->event_at->isFuture();
+    }
+
+    /**
      * 承認された人（一緒に行く人）
      *
      * @return BelongsToMany<User, $this>

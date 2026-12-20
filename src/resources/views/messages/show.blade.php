@@ -16,6 +16,8 @@
             <x-blocked-member-alert class="mx-4 mt-4" />
         @endif
 
+        <x-safety-notice :recruitment="$recruitment" class="mx-4 mt-4" />
+
         {{-- メッセージ。古いものが上、新しいものが下 --}}
         <ul class="space-y-4 px-4 py-4">
             @forelse ($messages as $message)

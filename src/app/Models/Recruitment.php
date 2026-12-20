@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\WantStatus;
 use Database\Factories\RecruitmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -132,5 +133,23 @@ class Recruitment extends Model
     public function wantedUsers(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('status')->withTimestamps();
+    }
+
+    /**
+     * 承認された人（一緒に行く人）
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function approvedUsers(): BelongsToMany
+    {
+        return $this->wantedUsers()->wherePivot('status', WantStatus::Approved->value);
+    }
+
+    /**
+     * $user がブロックした人が、一緒に行く人の中にいるか（Issue #16）
+     */
+    public function hasMemberBlockedBy(User $user): bool
+    {
+        return $this->approvedUsers()->whereIn('users.id', $user->blockedUsers()->pluck('users.id'))->exists();
     }
 }

@@ -12,6 +12,10 @@
             </p>
         </div>
 
+        @if ($hasBlockedMember)
+            <x-blocked-member-alert class="mx-4 mt-4" />
+        @endif
+
         {{-- メッセージ。古いものが上、新しいものが下 --}}
         <ul class="space-y-4 px-4 py-4">
             @forelse ($messages as $message)
@@ -30,7 +34,8 @@
                                 <a href="{{ route('users.show', $message->user) }}" class="font-medium text-gray-700 hover:underline">{{ $message->user->name }}</a>
                                 <span class="ml-1 text-gray-400">{{ $message->created_at->isoFormat('M/D HH:mm') }}</span>
                             </p>
-                            <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $message->body }}</p>
+                            {{-- ブロックした人の本文は、コントローラーで決まった文に置き換えてある（Issue #16） --}}
+                            <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm {{ $blockedIds->contains($message->user_id) ? 'italic text-gray-400' : 'text-gray-800' }}">{{ $message->body }}</p>
                         </div>
                     </li>
                 @endif
@@ -52,5 +57,14 @@
 
             <button type="submit" class="mt-2 w-full rounded-md bg-pink-500 py-3 font-bold text-white hover:bg-pink-600">送信する</button>
         </form>
+
+        {{-- 参加をやめる（Issue #16）。承認された人にだけ出す。締め切ったあとでも押せる --}}
+        @can('leave', $recruitment)
+            <form method="POST" action="{{ route('recruitments.leave', $recruitment) }}" class="px-4 pt-6 text-center"
+                  onsubmit="return confirm('参加をやめますか？\n\n募集した人に、やめたことを知らせます。この部屋は見られなくなります。')">
+                @csrf
+                <button type="submit" class="text-sm text-gray-500 underline hover:text-gray-700">参加をやめる</button>
+            </form>
+        @endcan
     </div>
 </x-app-layout>

@@ -72,6 +72,10 @@
                 <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-800">{{ $recruitment->description }}</p>
             @endif
 
+            @if ($hasBlockedMember)
+                <x-blocked-member-alert class="mt-6" />
+            @endif
+
             {{-- メッセージの部屋へ（Issue #35）。承認された人と、承認した人がいる募集した本人にだけ出す --}}
             @if ($canOpenMessages)
                 <a href="{{ route('recruitments.messages.show', $recruitment) }}"

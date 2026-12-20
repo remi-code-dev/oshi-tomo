@@ -5,12 +5,16 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Gender;
 use App\Enums\WantStatus;
+use App\Notifications\RecruitmentWanted;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -110,5 +114,73 @@ class User extends Authenticatable
             ->where('recruitments.user_id', $this->id)
             ->wherePivot('status', WantStatus::Approved->value)
             ->exists();
+    }
+
+    /**
+     * 募集から抜ける。「行きたい！」・承認・〇×・通知をまとめて消す（ブロックと「参加をやめる」で使う。Issue #16）
+     *
+     * @param array<int, int> $recruitmentIds
+     */
+    public function leaveRecruitments(array $recruitmentIds): void
+    {
+        // 「行きたい！」と承認
+        $this->wantedRecruitments()->detach($recruitmentIds);
+
+        // 候補の日時への 〇×
+        DB::table('candidate_date_user')
+            ->where('user_id', $this->id)
+            ->whereIn('candidate_date_id', DB::table('candidate_dates')->select('id')->whereIn('recruitment_id', $recruitmentIds))
+            ->delete();
+
+        // 自分に届いた、その募集の通知（押すとエラーになるのを防ぐ）
+        $this->notifications()->whereIn('data->recruitment_id', $recruitmentIds)->delete();
+
+        // 募集した人に届いた、「〇〇さんが『行きたい！』を押しました」の通知
+        DatabaseNotification::where('type', RecruitmentWanted::class)
+            ->where('data->user_id', $this->id)
+            ->whereIn('data->recruitment_id', $recruitmentIds)
+            ->delete();
+    }
+
+    /**
+     * ほかの人の募集で、2人とも承認されているものがあるか（これからのおでかけだけ。Issue #16）
+     */
+    public function sharesUpcomingRecruitmentWith(User $other): bool
+    {
+        return Recruitment::where('event_at', '>=', now())
+            ->whereHas('approvedUsers', fn ($query) => $query->whereKey($this->id))
+            ->whereHas('approvedUsers', fn ($query) => $query->whereKey($other->id))
+            ->exists();
+    }
+
+    /**
+     * 自分がブロックした人（中間テーブル blocks。Issue #16）
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function blockedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'blocks', 'blocker_id', 'blocked_id')->withTimestamps();
+    }
+
+    /**
+     * 相手とのブロックがあるか（自分がブロックした・相手にブロックされた、のどちらでも true）
+     */
+    public function hasBlockWith(User $other): bool
+    {
+        return $this->blockRelatedUserIds()->contains($other->id);
+    }
+
+    /**
+     * ブロックでつながらない人の ID（自分がブロックした人と、自分をブロックした人）
+     *
+     * @return Collection<int, int>
+     */
+    public function blockRelatedUserIds(): Collection
+    {
+        $blocked = DB::table('blocks')->where('blocker_id', $this->id)->pluck('blocked_id');
+        $blockedBy = DB::table('blocks')->where('blocked_id', $this->id)->pluck('blocker_id');
+
+        return $blocked->merge($blockedBy)->map(fn ($id) => (int) $id)->unique()->values();
     }
 }

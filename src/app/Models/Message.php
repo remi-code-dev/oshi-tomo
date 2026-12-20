@@ -15,6 +15,9 @@ class Message extends Model
     /** @use HasFactory<MessageFactory> */
     use HasFactory;
 
+    /** 自分がブロックした人のメッセージの、本文の代わりに出す文（Issue #16） */
+    public const HIDDEN_BODY = 'ブロックした人のメッセージです';
+
     /**
      * recruitment_id と user_id は入れない（フォームから書き換えられないように、コントローラーで決める）
      *

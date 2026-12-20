@@ -39,6 +39,19 @@
                class="mt-5 block w-full rounded-md border border-gray-300 py-2.5 text-center text-sm font-bold text-gray-700 hover:bg-gray-50">
                 プロフィールを編集
             </a>
+            <a href="{{ route('blocks.index') }}" class="mt-3 block text-center text-xs text-gray-500 underline hover:text-gray-700">ブロックした人</a>
+        @endif
+
+        {{-- ブロック中（Issue #16）。ブロックした本人にだけ出す --}}
+        @if ($isBlocking)
+            <div class="mt-5 flex items-center justify-between rounded-md bg-gray-100 px-4 py-3">
+                <p class="text-sm text-gray-700">この人をブロックしています</p>
+                <form method="POST" action="{{ route('users.unblock', $user) }}" onsubmit="return confirm('ブロックを解除しますか？\nお互いの募集が、また見えるようになります。')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">解除する</button>
+                </form>
+            </div>
         @endif
     </div>
 
@@ -49,11 +62,22 @@
         @forelse ($recruitments as $recruitment)
             <x-recruitment-card :recruitment="$recruitment" />
         @empty
-            <p class="py-8 text-center text-sm text-gray-500">まだ募集がありません。</p>
+            <p class="py-8 text-center text-sm text-gray-500">{{ $isBlocking ? 'ブロックしているため、募集は表示されません。' : 'まだ募集がありません。' }}</p>
         @endforelse
 
         <div class="pt-2">
             {{ $recruitments->links() }}
         </div>
+
+        {{-- ブロックする（Issue #16）。間違えて押さないように、一番下に小さく出す --}}
+        @auth
+            @if (! $isMe && ! $isBlocking)
+                <form method="POST" action="{{ route('users.block', $user) }}" class="pt-4 text-center"
+                      onsubmit="return confirm('この人をブロックしますか？\n\nお互いの募集が見えなくなり、承認や「行きたい！」も取り消されます。相手には知らせません。{{ $sharesRecruitment ? '\n\n⚠️ この人と同じ募集に参加しています。当日会う可能性があります。' : '' }}')">
+                    @csrf
+                    <button type="submit" class="text-xs text-gray-500 underline hover:text-gray-700">この人をブロックする</button>
+                </form>
+            @endif
+        @endauth
     </div>
 </x-app-layout>

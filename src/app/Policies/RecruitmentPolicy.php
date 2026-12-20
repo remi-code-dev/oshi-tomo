@@ -33,7 +33,10 @@ class RecruitmentPolicy
     public function want(User $user, Recruitment $recruitment): bool
     {
         // 締め切った募集は、押すことも取り消すこともできない（Issue #34）
-        return $user->id !== $recruitment->user_id && ! $recruitment->isClosed();
+        // ブロックした人・された人の募集には押せない（Issue #16）
+        return $user->id !== $recruitment->user_id
+            && ! $recruitment->isClosed()
+            && ! $user->hasBlockWith($recruitment->user);
     }
 
     /**
@@ -88,9 +91,14 @@ class RecruitmentPolicy
             return true;
         }
 
-        return $recruitment->wantedUsers()
-            ->whereKey($user->id)
-            ->wherePivot('status', WantStatus::Approved->value)
-            ->exists();
+        return $recruitment->approvedUsers()->whereKey($user->id)->exists();
+    }
+
+    /**
+     * 参加をやめられるのは、承認された人だけ（Issue #16）。急に行けなくなることもあるので、締め切ったあとでもやめられる
+     */
+    public function leave(User $user, Recruitment $recruitment): bool
+    {
+        return $recruitment->approvedUsers()->whereKey($user->id)->exists();
     }
 }

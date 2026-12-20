@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\WantStatus;
 use App\Http\Requests\StoreMessageRequest;
+use App\Models\Message;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\NewMessage;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
@@ -46,6 +48,8 @@ class MessageController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
+        $this->hideBlockedMessages($recruitments->getCollection()->pluck('latestMessage')->filter(), $user->blockedUsers()->pluck('users.id'));
+
         return view('messages.index', compact('recruitments'));
     }
 
@@ -57,7 +61,10 @@ class MessageController extends Controller
         $this->authorize('message', $recruitment); // 募集した本人か、承認された人だけ（それ以外は 403）
 
         $messages = $recruitment->messages()->with('user')->get();
+        $blockedIds = $request->user()->blockedUsers()->pluck('users.id');
+        $this->hideBlockedMessages($messages, $blockedIds);
         $members = $this->members($recruitment); // 画面の上に出すメンバー
+        $hasBlockedMember = $recruitment->hasMemberBlockedBy($request->user()); // 注意を出すか（Issue #16）
 
         // この部屋の通知だけを既読にする（ほかの通知はそのまま残す）
         $request->user()->unreadNotifications()
@@ -65,7 +72,7 @@ class MessageController extends Controller
             ->where('data->recruitment_id', $recruitment->id)
             ->update(['read_at' => now()]);
 
-        return view('messages.show', compact('recruitment', 'messages', 'members'));
+        return view('messages.show', compact('recruitment', 'messages', 'members', 'blockedIds', 'hasBlockedMember'));
     }
 
     /**
@@ -83,7 +90,9 @@ class MessageController extends Controller
         $members = $this->members($recruitment)->reject(fn (User $user) => $user->id === $sender->id);
 
         // この部屋の、まだ読んでいない通知がある人には送らない（通知が何件もたまらないように）
-        $receivers = $members->reject(function (User $user) use ($recruitment) {
+        // 送った人をブロックしている人にも送らない（Issue #16）
+        $blockerIds = DB::table('blocks')->where('blocked_id', $sender->id)->pluck('blocker_id');
+        $receivers = $members->whereNotIn('id', $blockerIds)->reject(function (User $user) use ($recruitment) {
             return $user->unreadNotifications()
                 ->where('type', NewMessage::class)
                 ->where('data->recruitment_id', $recruitment->id)
@@ -95,14 +104,27 @@ class MessageController extends Controller
     }
 
     /**
+     * 自分がブロックした人のメッセージの本文を、決まった文に置き換える（Issue #16）
+     * 画面で隠すだけだとページのソースから読めるので、画面に渡す前に置き換える（保存はしない）
+     *
+     * @param Collection<int, Message> $messages
+     * @param Collection<int, int> $blockedIds 自分がブロックした人の ID
+     */
+    private function hideBlockedMessages(Collection $messages, Collection $blockedIds): void
+    {
+        $messages->whereIn('user_id', $blockedIds)->each(function (Message $message) {
+            $message->body = Message::HIDDEN_BODY;
+        });
+    }
+
+    /**
      * 部屋のメンバー：募集した人（先頭）と、承認された人（承認された順）
      *
      * @return Collection<int, User>
      */
     private function members(Recruitment $recruitment): Collection
     {
-        $approvedUsers = $recruitment->wantedUsers()
-            ->wherePivot('status', WantStatus::Approved->value)
+        $approvedUsers = $recruitment->approvedUsers()
             ->orderByPivot('updated_at')
             ->get();
 

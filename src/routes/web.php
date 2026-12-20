@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentCloseController;
 use App\Http\Controllers\RecruitmentController;
 use App\Http\Controllers\RecruitmentLeaveController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WantController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');
     Route::post('/users/{user}/block', [BlockController::class, 'store'])->name('users.block');
     Route::delete('/users/{user}/block', [BlockController::class, 'destroy'])->name('users.unblock');
+
+    // 通報（Issue #16）。フォーム・送信
+    Route::resource('users.reports', ReportController::class)->only(['create', 'store']);
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

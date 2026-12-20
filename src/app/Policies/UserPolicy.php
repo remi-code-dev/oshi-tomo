@@ -27,4 +27,12 @@ class UserPolicy
     {
         return $blocker->id !== $user->id;
     }
+
+    /**
+     * 通報できるのは、自分以外の人だけ（Issue #16）
+     */
+    public function report(User $reporter, User $user): bool
+    {
+        return $reporter->id !== $user->id;
+    }
 }

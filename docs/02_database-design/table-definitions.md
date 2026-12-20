@@ -27,6 +27,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | 14 | candidate_dates | 候補の日時 | メイン | F-17 | Must |
 | 15 | candidate_date_user | 候補の日時への 〇× | 中間（candidate_dates × users） | F-17 | Must |
 | 16 | messages | メッセージ | メイン | F-19 | Must |
+| 17 | blocks | ブロック | 中間（users × users） | F-20 | Must |
 
 ※ 管理者画面は作らない（Won't）ため、公式情報は運営者が Seeder で登録し、お問い合わせは運営者が DB を直接確認する（Week 21 で決定）
 
@@ -396,6 +397,7 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 | DateDecided | 承認された人 | recruitment_id, recruitment_title, starts_at（決まった日時） |
 | RecruitmentClosed | 返事待ちの人（手動のときは承認された人も） | recruitment_id, recruitment_title |
 | NewMessage | 部屋のメンバー（送った人を除く） | recruitment_id, recruitment_title |
+| MemberLeft | 募集した人 | recruitment_id, recruitment_title, user_id, user_name（やめた人）, approved_count（残った承認の人数）, capacity（募集人数） |
 
 ---
 
@@ -488,3 +490,33 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 【備考】
 - 部屋のテーブルは作らない。1つの募集が1つの部屋になり、メンバーは recruitments.user_id と recruitment_user（status が approved）から分かる
 - 編集・削除は作らない
+- 参加をやめた人・ブロックで外れた人のメッセージも残す
+
+---
+
+## 17. blocks（ブロック）
+
+だれがだれをブロックしたか。Issue #16 で追加した。
+
+| カラム名 | 型 | NULL | デフォルト | 説明 |
+|----------|-----|------|-----------|------|
+| id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
+| blocker_id | BIGINT UNSIGNED | NO | - | ブロックした人（FK → users） |
+| blocked_id | BIGINT UNSIGNED | NO | - | ブロックされた人（FK → users） |
+| created_at | TIMESTAMP | YES | NULL | 作成日時（ブロックした日時） |
+| updated_at | TIMESTAMP | YES | NULL | 更新日時 |
+
+【インデックス】
+- PRIMARY KEY (id)
+- UNIQUE KEY (blocker_id, blocked_id)：同じ人を2回ブロックできない
+
+【外部キー】
+- blocker_id REFERENCES users(id) ON DELETE CASCADE
+- blocked_id REFERENCES users(id) ON DELETE CASCADE
+
+【制約（バリデーション）】
+- 自分自身はブロックできない
+
+【備考】
+- お互いにブロックしたときは2行になる。募集を隠すかどうかは、どちらの向きの行があっても同じ
+- 解除したら行を消す

@@ -49,6 +49,9 @@ erDiagram
     recruitments ||--o{ messages : "部屋のメッセージ"
     users ||--o{ messages : "メッセージを送る"
 
+    users ||--o{ blocks : "ブロックする（blocker_id）"
+    users ||--o{ blocks : "ブロックされる（blocked_id）"
+
     users {
         bigint id PK
         varchar name
@@ -195,6 +198,14 @@ erDiagram
         timestamp updated_at
     }
 
+    blocks {
+        bigint id PK
+        bigint blocker_id FK
+        bigint blocked_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
     notifications {
         char id PK
         varchar type
@@ -214,3 +225,4 @@ erDiagram
 | users ⇔ recruitments（行きたい！） | recruitment_user |
 | users ⇔ works（推しの作品） | user_work |
 | users ⇔ users（フォロー） | follows |
+| users ⇔ users（ブロック） | blocks |

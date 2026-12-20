@@ -6,6 +6,7 @@ use App\Enums\WantStatus;
 use App\Http\Requests\UpdateWantRequest;
 use App\Models\Recruitment;
 use App\Models\User;
+use App\Notifications\MemberLeft;
 use App\Notifications\NewMessage;
 use App\Notifications\RecruitmentWanted;
 use App\Notifications\WantReplied;
@@ -27,6 +28,10 @@ class WantController extends Controller
         $user = $request->user();
 
         $wanted = DB::transaction(function () use ($recruitment, $user) {
+            // 募集の行をロックする（承認と同時に動いても、人数と通知がずれないように）
+            Recruitment::whereKey($recruitment->id)->lockForUpdate()->firstOrFail();
+            $wasApproved = $recruitment->approvedUsers()->whereKey($user->id)->exists();
+
             // 押していなければ追加、押していれば取り消す（attach と detach を1回で切り替える）
             $result = $recruitment->wantedUsers()->toggle($user->id);
             $wanted = count($result['attached']) > 0; // 今回「追加」されたら true
@@ -42,6 +47,11 @@ class WantController extends Controller
                     ->delete();
                 $this->deleteReplyNotification($recruitment, $user);
                 $this->deleteMessageNotification($recruitment, $user);
+
+                // 承認されていた人が取り消したら、「参加をやめる」と同じように、募集した人に知らせる（Issue #16）
+                if ($wasApproved) {
+                    $recruitment->user->notify(new MemberLeft($recruitment, $user, $recruitment->approvedUsers()->count()));
+                }
 
                 // 取り消したら、候補の日時への 〇× も消す（Issue #33）
                 DB::table('candidate_date_user')

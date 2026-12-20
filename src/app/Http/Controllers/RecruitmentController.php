@@ -31,6 +31,11 @@ class RecruitmentController extends Controller
             ->withCount('wantedUsers') // 「行きたい！」の数（wanted_users_count）。1回の SQL でまとめて数える
             ->where('event_at', '>=', now()); // 日時が過ぎた募集は出さない
 
+        // ブロックした人・された人の募集は出さない（Issue #16）
+        if ($user = $request->user()) {
+            $query->whereNotIn('user_id', $user->blockRelatedUserIds());
+        }
+
         // キーワード検索（タイトル・推しキャラ・作品名の部分一致）
         $keyword = $request->string('keyword')->trim()->toString();
         if ($keyword !== '') {
@@ -91,6 +96,9 @@ class RecruitmentController extends Controller
      */
     public function show(Request $request, Recruitment $recruitment): View
     {
+        // ブロックした人・された人の募集は見られない。ブロックされたと分からないように、403 ではなく 404 にする（Issue #16）
+        abort_if((bool) $request->user()?->hasBlockWith($recruitment->user), 404);
+
         $recruitment->load(['user', 'work', 'category', 'prefecture', 'candidateDates'])
             ->loadCount('wantedUsers'); // 「行きたい！」の数（wanted_users_count）
 
@@ -119,7 +127,11 @@ class RecruitmentController extends Controller
             || ($request->user()?->can('selectMember', $recruitment)
                 && $recruitment->wantedUsers()->wherePivot('status', WantStatus::Approved->value)->exists());
 
-        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers', 'canOpenMessages'));
+        // ブロックした人も参加するときの注意を出すか（Issue #16）。承認されたあとだけ
+        // 承認される前に出すと、ブロックした相手がどこへ行くか分かってしまうため
+        $hasBlockedMember = $myStatus === WantStatus::Approved && $recruitment->hasMemberBlockedBy($request->user());
+
+        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers', 'canOpenMessages', 'hasBlockedMember'));
     }
 
     /**

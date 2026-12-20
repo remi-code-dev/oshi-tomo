@@ -12,6 +12,10 @@
             </p>
         </div>
 
+        @if ($hasBlockedMember)
+            <x-blocked-member-alert class="mx-4 mt-4" />
+        @endif
+
         {{-- メッセージ。古いものが上、新しいものが下 --}}
         <ul class="space-y-4 px-4 py-4">
             @forelse ($messages as $message)
@@ -30,7 +34,17 @@
                                 <a href="{{ route('users.show', $message->user) }}" class="font-medium text-gray-700 hover:underline">{{ $message->user->name }}</a>
                                 <span class="ml-1 text-gray-400">{{ $message->created_at->isoFormat('M/D HH:mm') }}</span>
                             </p>
-                            <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $message->body }}</p>
+                            @if ($blockedIds->contains($message->user_id))
+                                {{-- ブロックした人の本文は、「表示する」を押したときだけ見せる（Issue #16） --}}
+                                {{-- ずっと隠すと、集合場所の変更などに気づけず危ないため、自分で読めるようにする --}}
+                                <div x-data="{ shown: false }" class="mt-1 inline-block max-w-full rounded-lg bg-gray-100 px-3 py-2 text-sm">
+                                    <p x-show="!shown" class="italic text-gray-400">{{ \App\Models\Message::HIDDEN_BODY }}</p>
+                                    <p x-show="shown" style="display: none" class="whitespace-pre-line break-words text-gray-800">{{ $message->body }}</p>
+                                    <button type="button" @click="shown = !shown" x-text="shown ? '隠す' : '表示する'" class="mt-1 text-xs text-gray-500 underline hover:text-gray-700">表示する</button>
+                                </div>
+                            @else
+                                <p class="mt-1 inline-block max-w-full whitespace-pre-line break-words rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $message->body }}</p>
+                            @endif
                         </div>
                     </li>
                 @endif
@@ -52,5 +66,14 @@
 
             <button type="submit" class="mt-2 w-full rounded-md bg-pink-500 py-3 font-bold text-white hover:bg-pink-600">送信する</button>
         </form>
+
+        {{-- 参加をやめる（Issue #16）。承認された人にだけ出す。締め切ったあとでも押せる --}}
+        @can('leave', $recruitment)
+            <form method="POST" action="{{ route('recruitments.leave', $recruitment) }}" class="px-4 pt-6 text-center"
+                  onsubmit="return confirm('参加をやめますか？\n\n募集した人に、やめたことを知らせます。この部屋は見られなくなります。')">
+                @csrf
+                <button type="submit" class="text-sm text-gray-500 underline hover:text-gray-700">参加をやめる</button>
+            </form>
+        @endcan
     </div>
 </x-app-layout>

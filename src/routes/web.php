@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\CandidateDateAnswerController;
 use App\Http\Controllers\DateDecisionController;
 use App\Http\Controllers\MessageController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecruitmentCloseController;
 use App\Http\Controllers\RecruitmentController;
+use App\Http\Controllers\RecruitmentLeaveController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WantController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +47,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/recruitments/{recruitment}/messages', [MessageController::class, 'show'])->name('recruitments.messages.show');
     Route::post('/recruitments/{recruitment}/messages', [MessageController::class, 'store'])->name('recruitments.messages.store');
+
+    // 参加をやめる（Issue #16）
+    Route::post('/recruitments/{recruitment}/leave', [RecruitmentLeaveController::class, 'store'])->name('recruitments.leave');
+
+    // ブロック（Issue #16）。一覧・ブロックする・解除する
+    Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');
+    Route::post('/users/{user}/block', [BlockController::class, 'store'])->name('users.block');
+    Route::delete('/users/{user}/block', [BlockController::class, 'destroy'])->name('users.unblock');
 });
 
 // 募集の一覧・詳細は、ログインしていなくても見られる

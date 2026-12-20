@@ -35,6 +35,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 候補の日時に 〇× を付ける | PUT | /recruitments/{recruitment}/answers | recruitments.answers.update | CandidateDateAnswerController@update | 必要 | 「行きたい！」を押していて、見送りではない人 | Must |
 | 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
 | 募集を締め切る | POST | /recruitments/{recruitment}/close | recruitments.close | RecruitmentCloseController@store | 必要 | 自分の募集で、まだ締め切っていない | Must |
+| 参加をやめる（F-21） | POST | /recruitments/{recruitment}/leave | recruitments.leave | RecruitmentLeaveController@store | 必要 | 承認された人 | Must |
 
 ### メッセージ（F-19）
 
@@ -43,6 +44,14 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの一覧 | GET | /messages | messages.index | MessageController@index | 必要 | （自分が入っている部屋だけ表示される） | Must |
 | メッセージの部屋 | GET | /recruitments/{recruitment}/messages | recruitments.messages.show | MessageController@show | 必要 | 募集した本人と、承認された人 | Must |
 | メッセージの送信 | POST | /recruitments/{recruitment}/messages | recruitments.messages.store | MessageController@store | 必要 | 募集した本人と、承認された人 | Must |
+
+### ブロック（F-20）
+
+| 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
+|-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
+| ブロックした人の一覧 | GET | /blocks | blocks.index | BlockController@index | 必要 | （自分がブロックした人だけ表示される） | Must |
+| ブロックする | POST | /users/{user}/block | users.block | BlockController@store | 必要 | 自分以外 | Must |
+| ブロックを解除する | DELETE | /users/{user}/block | users.unblock | BlockController@destroy | 必要 | （自分のブロックだけ解除される） | Must |
 
 ### 投稿（F-10）
 
@@ -114,14 +123,16 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | Policy | メソッド | ルール |
 |--------|---------|--------|
 | RecruitmentPolicy | update / delete | 募集の user_id がログイン中のユーザーと同じとき |
-| RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない）。締め切った募集では押すことも取り消すこともできない |
+| RecruitmentPolicy | want | 募集の user_id がログイン中のユーザーと **違う** とき（自分の募集には「行きたい！」を押せない）。締め切った募集では押すことも取り消すこともできない。ブロックした・された相手の募集にも押せない |
 | RecruitmentPolicy | selectMember | 募集の user_id がログイン中のユーザーと同じとき（一緒に行く人を選ぶ・押した人の一覧を見る・日程を決める） |
 | RecruitmentPolicy | changeMember | 募集した本人で、締め切っていないとき（承認・見送りを変える） |
 | RecruitmentPolicy | close | 募集した本人で、まだ締め切っていないとき（手動で締め切る） |
 | RecruitmentPolicy | answerDates | 「行きたい！」を押していて、見送りになっていないとき。日程が決まったあとは false（候補の日時に 〇× を付ける） |
 | RecruitmentPolicy | message | 募集した本人か、承認された人のとき（メッセージの部屋を見る・送る）。締め切り・日時は関係しない |
+| RecruitmentPolicy | leave | 承認された人のとき（参加をやめる）。締め切り・日時は関係しない |
 | PostPolicy | update / delete | 投稿の user_id がログイン中のユーザーと同じとき |
 | UserPolicy | viewX | 本人か、どちらかの募集で承認した・承認された相手のとき（X を見る） |
+| UserPolicy | block | 相手がログイン中のユーザー自身ではないとき |
 | UserPolicy | follow / report | 相手がログイン中のユーザー自身ではないとき |
 
 - プロフィールの編集（`/profile`）は URL に ID がなく、ログイン中のユーザー自身のデータだけを扱うため、他人のプロフィールは編集できない（Breeze の仕組み）
@@ -156,6 +167,23 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 送ったら、自分以外のメンバーに通知する。同じ部屋の、まだ読んでいないメッセージの通知がある人には送らない
 - 部屋を開くと、その部屋のメッセージの通知だけが既読になる
 
+### ブロックのルール（F-20）
+
+- どちらがブロックしても、お互いに次のようになる
+  - 募集の一覧・プロフィールに、相手の募集が出ない。詳細を開くと 404（ブロックされたと分からないように、403 にしない）
+  - 相手の募集に「行きたい！」を押せない（403）
+- ブロックしたとき、お互いの募集での「行きたい！」・承認・〇×・通知を、トランザクションでまとめて消す。締め切った募集も対象。別の人の募集では何も消さない
+- 相手には通知しない。「この人をブロックしています」は、ブロックした本人の画面にだけ出す
+- 別の人の募集で2人とも承認されているときは、ブロックした人にだけ注意を出す（募集の詳細・部屋・ブロックするときの確認）
+- 部屋では、ブロックした人のメッセージを「表示する」を押すまで隠す。メッセージの一覧では隠したまま。通知は届く
+- 解除すると募集がまた見える。消えた「行きたい！」や承認は戻らない
+
+### 参加をやめるルール（F-21）
+
+- 承認された人は、締め切ったあと・日時が過ぎたあとでもやめられる。2回押されても1回分になるように、募集の行をロックする
+- 「行きたい！」・〇×・その募集の通知を消す。送ったメッセージは残す
+- 締め切ったあとに空きができても、募集は再開しない（もう一度募集する機能は #46）
+
 ### 通知が届く・消えるルール（F-16）
 
 | 操作 | 届く相手 | 通知が消えるとき |
@@ -166,9 +194,11 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 日程を決める（自動の締め切り） | 返事待ちの人に「締め切られました」 | （消えない） |
 | 手動で締め切る | 返事待ちの人と承認された人に「締め切られました」 | （消えない） |
 | メッセージを送る | 送った人以外のメンバー | 承認が外れたとき（見送り・返事待ちに戻す・「行きたい！」の取り消し）。部屋に入れなくなるため |
+| 参加をやめる、承認された人が「行きたい！」を取り消す | 募集した人 | （消えない） |
 
 - 同じ返事をもう一度送っても、通知は増えない
 - 募集を削除したとき・退会したときは、関係する通知も消す（リンク切れを防ぎ、退会した人の名前を残さないため）
+- ブロックしたときは、お互いの募集での通知を消す。参加をやめたときは、やめた人に届いたその募集の通知と、募集した人に届いた「行きたい！」の通知を消す
 - メールは送らない
 
 ### Ajax で呼ぶルート（JSON を返す）
@@ -242,6 +272,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/recruitments/{recruitment}/messages', [MessageController::class, 'show'])->name('recruitments.messages.show');
     Route::post('/recruitments/{recruitment}/messages', [MessageController::class, 'store'])->name('recruitments.messages.store');
 
+    Route::post('/recruitments/{recruitment}/leave', [RecruitmentLeaveController::class, 'store'])->name('recruitments.leave');
+
+    Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');
+    Route::post('/users/{user}/block', [BlockController::class, 'store'])->name('users.block');
+    Route::delete('/users/{user}/block', [BlockController::class, 'destroy'])->name('users.unblock');
+
     Route::resource('posts', PostController::class)->except(['index', 'show']);
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -285,6 +321,8 @@ require __DIR__.'/auth.php';
 | F-17 日程（候補の日時・〇×・決める） | US-24 | recruitments.store / update（候補の日時）, recruitments.answers.update, recruitments.date.decide |
 | F-18 締め切り | US-25 | recruitments.close, recruitments.date.decide（自動） |
 | F-19 メッセージ | US-26 | messages.index, recruitments.messages.show / store |
+| F-20 ブロック | US-27 | blocks.index, users.block, users.unblock |
+| F-21 参加をやめる | US-28 | recruitments.leave |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 
@@ -304,6 +342,7 @@ require __DIR__.'/auth.php';
 | 通知の一覧（ブラッシュアップ1で追加。Figma にはない） | notifications.index |
 | メッセージの一覧（ブラッシュアップ3で追加。Figma にはない） | messages.index |
 | メッセージの部屋（ブラッシュアップ3で追加。Figma にはない） | recruitments.messages.show |
+| ブロックした人の一覧（ブラッシュアップ3で追加。Figma にはない） | blocks.index |
 
 ### 3. 他人のデータを編集・削除できてしまうルートがないか
 

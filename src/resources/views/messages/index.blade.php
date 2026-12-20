@@ -15,7 +15,7 @@
                         </div>
                         <p class="mt-1 truncate text-sm text-gray-500">
                             @if ($recruitment->latestMessage)
-                                {{ $recruitment->latestMessage->user->name }}：{{ $recruitment->latestMessage->body }}
+                                {{ $recruitment->latestMessage->user->name }}：{{ $blockedIds->contains($recruitment->latestMessage->user_id) ? \App\Models\Message::HIDDEN_BODY : $recruitment->latestMessage->body }}
                             @else
                                 まだメッセージはありません
                             @endif

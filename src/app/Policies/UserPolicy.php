@@ -19,4 +19,12 @@ class UserPolicy
             || $viewer->hasApproved($user)
             || $user->hasApproved($viewer);
     }
+
+    /**
+     * ブロックできるのは、自分以外の人だけ（Issue #16）
+     */
+    public function block(User $blocker, User $user): bool
+    {
+        return $blocker->id !== $user->id;
+    }
 }

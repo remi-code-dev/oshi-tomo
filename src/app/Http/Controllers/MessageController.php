@@ -7,9 +7,9 @@ use App\Http\Requests\StoreMessageRequest;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\NewMessage;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
@@ -46,7 +46,9 @@ class MessageController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        return view('messages.index', compact('recruitments'));
+        $blockedIds = $user->blockedUsers()->pluck('users.id'); // ブロックした人の本文は一覧に出さない（Issue #16）
+
+        return view('messages.index', compact('recruitments', 'blockedIds'));
     }
 
     /**
@@ -57,7 +59,9 @@ class MessageController extends Controller
         $this->authorize('message', $recruitment); // 募集した本人か、承認された人だけ（それ以外は 403）
 
         $messages = $recruitment->messages()->with('user')->get();
+        $blockedIds = $request->user()->blockedUsers()->pluck('users.id'); // ブロックした人の本文は、押したときだけ見せる（Issue #16）
         $members = $this->members($recruitment); // 画面の上に出すメンバー
+        $hasBlockedMember = $recruitment->hasMemberBlockedBy($request->user()); // 注意を出すか（Issue #16）
 
         // この部屋の通知だけを既読にする（ほかの通知はそのまま残す）
         $request->user()->unreadNotifications()
@@ -65,7 +69,7 @@ class MessageController extends Controller
             ->where('data->recruitment_id', $recruitment->id)
             ->update(['read_at' => now()]);
 
-        return view('messages.show', compact('recruitment', 'messages', 'members'));
+        return view('messages.show', compact('recruitment', 'messages', 'members', 'blockedIds', 'hasBlockedMember'));
     }
 
     /**
@@ -83,6 +87,7 @@ class MessageController extends Controller
         $members = $this->members($recruitment)->reject(fn (User $user) => $user->id === $sender->id);
 
         // この部屋の、まだ読んでいない通知がある人には送らない（通知が何件もたまらないように）
+        // 送った人をブロックしている人にも送る（集合場所の変更などに気づけるように。誰からかは通知に出ない。Issue #16）
         $receivers = $members->reject(function (User $user) use ($recruitment) {
             return $user->unreadNotifications()
                 ->where('type', NewMessage::class)
@@ -101,8 +106,7 @@ class MessageController extends Controller
      */
     private function members(Recruitment $recruitment): Collection
     {
-        $approvedUsers = $recruitment->wantedUsers()
-            ->wherePivot('status', WantStatus::Approved->value)
+        $approvedUsers = $recruitment->approvedUsers()
             ->orderByPivot('updated_at')
             ->get();
 

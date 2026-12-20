@@ -45,6 +45,7 @@
 | add_date_decided_at_to_recruitments_table | recruitments に date_decided_at を追加 | #33 | ブラッシュアップ2（12/19） |
 | add_closed_at_to_recruitments_table | recruitments に closed_at を追加し、日程が決まっている募集は締め切りにする | #34 | ブラッシュアップ2（12/19） |
 | create_messages_table | messages（募集ごとのメッセージ）を作る | #35 | ブラッシュアップ3（12/19） |
+| create_blocks_table | blocks（ブロック）を作る | #16 | ブラッシュアップ3（12/19） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -107,6 +108,14 @@ Schema::create('messages', function (Blueprint $table) {
     $table->text('body');
     $table->timestamps();
     $table->index(['recruitment_id', 'created_at']);
+});
+
+Schema::create('blocks', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('blocker_id')->constrained('users')->cascadeOnDelete();
+    $table->foreignId('blocked_id')->constrained('users')->cascadeOnDelete();
+    $table->timestamps();
+    $table->unique(['blocker_id', 'blocked_id']);
 });
 ```
 

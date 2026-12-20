@@ -78,6 +78,8 @@
 
             {{-- メッセージの部屋へ（Issue #35）。承認された人と、承認した人がいる募集した本人にだけ出す --}}
             @if ($canOpenMessages)
+                <x-safety-notice :recruitment="$recruitment" class="mt-6" />
+
                 <a href="{{ route('recruitments.messages.show', $recruitment) }}"
                    class="mt-6 block w-full rounded-md border border-pink-300 py-3 text-center font-bold text-pink-600 hover:bg-pink-50">
                     💬 メッセージを開く

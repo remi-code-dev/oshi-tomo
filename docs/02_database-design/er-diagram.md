@@ -36,6 +36,7 @@ erDiagram
 
     users |o--o{ reports : "通報する（reporter_id）"
     users |o--o{ reports : "通報される（reported_id）"
+    messages |o--o{ reports : "通報される（message_id）"
 
     works ||--o{ official_infos : "公式情報"
     users ||--o{ contacts : "お問い合わせする"
@@ -146,7 +147,10 @@ erDiagram
         bigint reporter_id FK
         bigint reported_id FK
         varchar reported_email
+        varchar category
         text reason
+        bigint message_id FK
+        text message_body
         timestamp created_at
         timestamp updated_at
     }

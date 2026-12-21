@@ -101,6 +101,9 @@ erDiagram
         timestamp date_decided_at
         timestamp closed_at
         tinyint capacity
+        varchar target_gender
+        tinyint min_age
+        tinyint max_age
         text description
         varchar image_path
         timestamp created_at

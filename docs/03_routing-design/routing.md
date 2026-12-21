@@ -30,7 +30,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集の編集フォーム | GET | /recruitments/{recruitment}/edit | recruitments.edit | RecruitmentController@edit | 必要 | 自分の募集だけ | Must |
 | 募集の更新 | PUT | /recruitments/{recruitment} | recruitments.update | RecruitmentController@update | 必要 | 自分の募集だけ | Must |
 | 募集の削除 | DELETE | /recruitments/{recruitment} | recruitments.destroy | RecruitmentController@destroy | 必要 | 自分の募集だけ | Must |
-| 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外で、締め切っていない | Must |
+| 「行きたい！」を押す・取り消す（Ajax） | POST | /recruitments/{recruitment}/want | recruitments.want | WantController@toggle | 必要 | 自分の募集以外で、締め切っていない。募集の条件に合う（すでに押した人は取り消せる） | Must |
 | 一緒に行く人を選ぶ（承認・見送り・返事待ちに戻す） | PATCH | /recruitments/{recruitment}/wants/{user} | recruitments.wants.update | WantController@update | 必要 | 自分の募集で、締め切っていない | Must |
 | 候補の日時に 〇× を付ける | PUT | /recruitments/{recruitment}/answers | recruitments.answers.update | CandidateDateAnswerController@update | 必要 | 「行きたい！」を押していて、見送りではない人 | Must |
 | 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
@@ -263,6 +263,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの一覧 | 最後のメッセージが新しい順に20件ずつ。まだメッセージがない部屋は下に出す |
 | メッセージの部屋 | 古いメッセージが上。自分のメッセージは右、ほかの人のメッセージは左に名前つきで出す |
 | 募集の詳細・メッセージの部屋 | 日程が決まってから、その日時が過ぎるまで、会う前の注意（F-23）を出す。募集した人と承認された人だけ。「参加をやめても大丈夫」は承認された人だけ |
+| 募集の一覧・詳細 | 募集の条件（F-24）を、一覧ではラベル、詳細では「条件」の行で出す。条件に合わない人には、「行きたい！」の代わりに「この募集の条件に合いません」を出す |
 | 募集の詳細 | 〇× の欄は、「行きたい！」を押した本人にだけ表示する。ほかの人の 〇× と「日程を決める」は、募集した本人にだけ表示する |
 | 募集の詳細・カード | 日程が決まったら、決まった日時だけを「決定」の印つきで出す。決まる前は、カードには一番早い候補と「ほか○件」を出す |
 | 通知の一覧 | 新しい順に20件ずつ。まだ見ていなかった通知は背景をピンクにする。見たあとも残す |
@@ -347,6 +348,7 @@ require __DIR__.'/auth.php';
 | F-21 参加をやめる | US-28 | recruitments.leave |
 | F-22 利用規約・プライバシーポリシー | US-29 | terms, privacy |
 | F-23 会う前の注意 | US-30 | recruitments.show, recruitments.messages.show |
+| F-24 募集の条件 | US-31 | recruitments.create, recruitments.edit, recruitments.index, recruitments.show, recruitments.want |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

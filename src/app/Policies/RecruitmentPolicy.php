@@ -42,6 +42,16 @@ class RecruitmentPolicy
     }
 
     /**
+     * 「行きたいかも」で保存できるのは、自分以外の募集だけ（Issue #38）
+     * 締め切った募集でも保存・取り消しできる。ブロック関係の人の募集はそもそも開けない（404）が、念のため弾く
+     */
+    public function bookmark(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id !== $recruitment->user_id
+            && ! $user->hasBlockWith($recruitment->user);
+    }
+
+    /**
      * 候補の日時に 〇× を付けられるのは、「行きたい！」を押していて、見送りになっていない人だけ（Issue #33）
      * 日程が決まったあとは付けられない
      */

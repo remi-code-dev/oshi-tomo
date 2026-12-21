@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CandidateDateAnswerController;
 use App\Http\Controllers\DateDecisionController;
 use App\Http\Controllers\MessageController;
@@ -28,6 +29,10 @@ Route::middleware('auth')->group(function () {
 
     // 「行きたい！」を押す・取り消す（Ajax）
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
+
+    // 行きたいかも（Issue #38）。保存した一覧・保存する／取り消す（Ajax）
+    Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
+    Route::post('/recruitments/{recruitment}/bookmark', [BookmarkController::class, 'toggle'])->name('recruitments.bookmark');
 
     // 一緒に行く人を選ぶ（承認・見送り。Issue #11）
     Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');

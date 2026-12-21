@@ -14,6 +14,50 @@
             </div>
         </div>
 
+        {{--
+            フォロー（Issue #15）。ログインしていて、自分以外・ブロック関係のない人にだけ出す
+            ページを再読み込みせずに、フォローする・外す。相手との関係（友達など）も一緒に切り替える
+        --}}
+        @if ($relation !== null && auth()->user()->can('follow', $user))
+            <div x-data="{
+                relation: @js($relation),
+                loading: false,
+                get following() { return this.relation === 'friend' || this.relation === 'following'; },
+                get label() {
+                    return { friend: '🤝 友達', following: 'フォロー中', followed: 'フォローされています', none: '' }[this.relation];
+                },
+                async toggle() {
+                    if (this.loading) return; // 通信中は押せない（二重送信を防ぐ）
+                    this.loading = true;
+                    try {
+                        const res = await fetch('{{ route('users.follow', $user) }}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                'Accept': 'application/json',
+                            },
+                        });
+                        if (!res.ok) throw new Error(res.status);
+                        this.relation = (await res.json()).relation;
+                    } catch (e) {
+                        alert('通信に失敗しました。もう一度お試しください。');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+            }" class="mt-4 flex items-center gap-3">
+                <button type="button" @click="toggle()" :disabled="loading" :aria-pressed="following.toString()"
+                        :class="following ? 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' : 'bg-pink-500 text-white hover:bg-pink-600'"
+                        class="rounded-full px-5 py-1.5 text-sm font-bold disabled:opacity-50">
+                    <span x-text="following ? 'フォロー中' : 'フォローする'">{{ in_array($relation, ['friend', 'following'], true) ? 'フォロー中' : 'フォローする' }}</span>
+                </button>
+                {{-- 相手との関係。「フォロー中」はボタンと同じなので、友達・フォローされていますだけ出す --}}
+                <span x-show="relation === 'friend' || relation === 'followed'" x-text="label"
+                      @if (! in_array($relation, ['friend', 'followed'], true)) style="display: none" @endif
+                      class="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-700">{{ ['friend' => '🤝 友達', 'followed' => 'フォローされています'][$relation] ?? '' }}</span>
+            </div>
+        @endif
+
         <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
             <dt class="text-gray-500">推しキャラ</dt>
             <dd class="text-gray-900">{{ $user->oshi_character ?? '未登録' }}</dd>

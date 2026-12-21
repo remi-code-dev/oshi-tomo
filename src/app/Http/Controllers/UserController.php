@@ -28,6 +28,9 @@ class UserController extends Controller
         $isBlocking = (bool) $me?->blockedUsers()->whereKey($user->id)->exists();
         $sharesRecruitment = (bool) $me?->sharesUpcomingRecruitmentWith($user);
 
-        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment'));
+        // 相手との関係（Issue #15）。ログインしていて、自分以外のときだけ
+        $relation = $me && $me->id !== $user->id ? $me->relationTo($user) : null;
+
+        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment', 'relation'));
     }
 }

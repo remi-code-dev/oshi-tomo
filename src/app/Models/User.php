@@ -189,7 +189,48 @@ class User extends Authenticatable
             // お互いに、相手のすべての募集から抜ける（締め切った募集も）
             $this->leaveRecruitments($other->recruitments()->pluck('id')->all());
             $other->leaveRecruitments($this->recruitments()->pluck('id')->all());
+
+            // お互いのフォローも外す（Issue #15）
+            $this->following()->detach($other->id);
+            $other->following()->detach($this->id);
         });
+    }
+
+    /**
+     * 自分がフォローしている人（Issue #15）
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follows', 'follower_id', 'followed_id')->withTimestamps();
+    }
+
+    /**
+     * 自分をフォローしている人（Issue #15）
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follows', 'followed_id', 'follower_id')->withTimestamps();
+    }
+
+    /**
+     * 相手との関係（Issue #15）。「友達」は保存せず、2方向のフォローで判定する
+     * friend：お互いにフォロー／following：自分だけ／followed：相手だけ／none：関係なし
+     */
+    public function relationTo(User $other): string
+    {
+        $iFollow = $this->following()->whereKey($other->id)->exists();
+        $theyFollow = $other->following()->whereKey($this->id)->exists();
+
+        return match (true) {
+            $iFollow && $theyFollow => 'friend',
+            $iFollow => 'following',
+            $theyFollow => 'followed',
+            default => 'none',
+        };
     }
 
     /**

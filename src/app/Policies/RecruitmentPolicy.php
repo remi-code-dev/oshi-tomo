@@ -29,6 +29,7 @@ class RecruitmentPolicy
 
     /**
      * 「行きたい！」を押せるのは、自分以外の募集だけ
+     * 募集の条件（性別・年齢）に合わない人は押せない。ただし、すでに押している人は取り消せるように通す（Issue #37）
      */
     public function want(User $user, Recruitment $recruitment): bool
     {
@@ -36,7 +37,8 @@ class RecruitmentPolicy
         // ブロックした人・された人の募集には押せない（Issue #16）
         return $user->id !== $recruitment->user_id
             && ! $recruitment->isClosed()
-            && ! $user->hasBlockWith($recruitment->user);
+            && ! $user->hasBlockWith($recruitment->user)
+            && ($recruitment->matchesConditions($user) || $recruitment->wantedUsers()->whereKey($user->id)->exists());
     }
 
     /**

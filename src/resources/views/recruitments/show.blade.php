@@ -65,6 +65,10 @@
 
                 <dt class="text-gray-500">募集人数</dt>
                 <dd class="text-gray-900">{{ $recruitment->capacity }}人</dd>
+
+                {{-- 募集の条件（Issue #37） --}}
+                <dt class="text-gray-500">条件</dt>
+                <dd class="text-gray-900">{{ implode('・', $recruitment->conditionLabels()) ?: '指定なし' }}</dd>
             </dl>
 
             {{-- 説明文（任意）。{{ }} でエスケープし、改行はそのまま表示する --}}
@@ -141,10 +145,15 @@
                                     <span x-text="wanted ? '♥ 行きたい！済み' : '♡ 行きたい！'"></span>
                                     （<span x-text="count"></span>）
                                 </button>
-                            @else
+                            @elseif ($recruitment->isClosed())
                                 {{-- 締め切った募集：押すことも取り消すこともできない（Issue #34） --}}
                                 <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-500">
                                     この募集は締め切りました（♡ {{ $recruitment->wanted_users_count }}）
+                                </p>
+                            @else
+                                {{-- 条件（性別・年齢）に合わない人（Issue #37） --}}
+                                <p class="w-full rounded-md bg-gray-100 py-3 text-center font-bold text-gray-500">
+                                    この募集の条件に合いません（♡ {{ $recruitment->wanted_users_count }}）
                                 </p>
                             @endcan
 

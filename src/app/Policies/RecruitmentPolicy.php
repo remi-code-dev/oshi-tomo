@@ -38,7 +38,8 @@ class RecruitmentPolicy
         return $user->id !== $recruitment->user_id
             && ! $recruitment->isClosed()
             && ! $user->hasBlockWith($recruitment->user)
-            && ($recruitment->matchesConditions($user) || $recruitment->wantedUsers()->whereKey($user->id)->exists());
+            && ($recruitment->matchesConditions($user) || $recruitment->wantedUsers()->whereKey($user->id)->exists())
+            && $recruitment->isVisibleTo($user); // 見られない「友達だけ」の募集には押せない（Issue #15）
     }
 
     /**
@@ -48,7 +49,8 @@ class RecruitmentPolicy
     public function bookmark(User $user, Recruitment $recruitment): bool
     {
         return $user->id !== $recruitment->user_id
-            && ! $user->hasBlockWith($recruitment->user);
+            && ! $user->hasBlockWith($recruitment->user)
+            && $recruitment->isVisibleTo($user); // 見られない「友達だけ」の募集は保存できない（Issue #15）
     }
 
     /**

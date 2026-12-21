@@ -39,6 +39,10 @@
             @endif
         </p>
         <div class="mt-1 flex flex-wrap gap-1 text-xs text-gray-600">
+            {{-- 公開範囲（Issue #15）。見られる人にしかカードは出ないので、そのまま出す --}}
+            @if ($recruitment->friends_only)
+                <span class="rounded bg-pink-50 px-1.5 py-0.5 text-pink-700">👥 友達だけ</span>
+            @endif
             @unless ($recruitment->allow_same_oshi)
                 <span class="rounded bg-gray-100 px-1.5 py-0.5">同担拒否</span>
             @endunless

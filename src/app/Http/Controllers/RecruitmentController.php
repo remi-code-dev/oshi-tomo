@@ -45,6 +45,9 @@ class RecruitmentController extends Controller
             $query->whereNotIn('user_id', $user->blockRelatedUserIds());
         }
 
+        // 見られない「友達だけ」の募集は出さない（Issue #15）
+        $query->visibleTo($request->user());
+
         // キーワード検索（タイトル・推しキャラ・作品名の部分一致）
         $keyword = $request->string('keyword')->trim()->toString();
         if ($keyword !== '') {
@@ -225,6 +228,8 @@ class RecruitmentController extends Controller
     {
         // ブロックした人・された人の募集は見られない。ブロックされたと分からないように、403 ではなく 404 にする（Issue #16）
         abort_if((bool) $request->user()?->hasBlockWith($recruitment->user), 404);
+        // 見られない「友達だけ」の募集も、あることが分からないように 404 にする（Issue #15）
+        abort_unless($recruitment->isVisibleTo($request->user()), 404);
 
         $recruitment->load(['user', 'work', 'category', 'prefecture', 'candidateDates'])
             ->loadCount('wantedUsers'); // 「行きたい！」の数（wanted_users_count）

@@ -20,6 +20,10 @@
                 @elseif ($recruitment->closed_at)
                     <span class="mr-1 rounded bg-gray-500 px-1.5 py-0.5 align-middle text-xs font-normal text-white">締め切り</span>
                 @endif
+                {{-- 公開範囲（Issue #15）。見られない人には 404 なので、見られる人にだけ出る --}}
+                @if ($recruitment->friends_only)
+                    <span class="mr-1 rounded bg-pink-50 px-1.5 py-0.5 align-middle text-xs font-normal text-pink-700">👥 友達だけ</span>
+                @endif
                 {{ $recruitment->title }}
             </h1>
 

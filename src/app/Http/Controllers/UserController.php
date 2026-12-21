@@ -20,6 +20,8 @@ class UserController extends Controller
             ->withCount('wantedUsers')
             // ブロックした人・された人の募集は出さない（Issue #16）
             ->when($request->user()?->hasBlockWith($user), fn ($query) => $query->whereRaw('1 = 0'))
+            // 見られない「友達だけ」の募集は出さない（Issue #15）
+            ->visibleTo($request->user())
             ->orderByDesc('event_at')
             ->paginate(10);
 

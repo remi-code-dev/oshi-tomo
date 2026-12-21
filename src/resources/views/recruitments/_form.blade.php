@@ -170,6 +170,24 @@
     @endif
 </fieldset>
 
+{{-- 公開範囲（Issue #15）。作成のときは「全員」 --}}
+@php($friendsOnly = (string) old('friends_only', $recruitment?->friends_only ? '1' : '0'))
+<div>
+    <x-input-label value="公開範囲" />
+    <div class="mt-2 flex gap-6 text-sm text-gray-700">
+        <label class="flex items-center gap-2">
+            <input type="radio" name="friends_only" value="0" class="text-indigo-600 focus:ring-indigo-500" @checked($friendsOnly !== '1')>
+            全員
+        </label>
+        <label class="flex items-center gap-2">
+            <input type="radio" name="friends_only" value="1" class="text-indigo-600 focus:ring-indigo-500" @checked($friendsOnly === '1')>
+            👥 友達だけ
+        </label>
+    </div>
+    <p class="mt-1 text-xs text-gray-500">「友達だけ」は、お互いにフォローしている人にだけ見えます（ログインしていない人にも見えません）</p>
+    <x-input-error :messages="$errors->get('friends_only')" class="mt-2" />
+</div>
+
 {{-- 説明（任意） --}}
 <div>
     <x-input-label for="description" value="説明（任意）" />

@@ -15,7 +15,7 @@ class BookmarkController extends Controller
 {
     /**
      * 自分が保存した募集の一覧。保存した新しい順
-     * 締め切り・終了した募集も出す（カードに「締め切り」「終了」が付く）。ブロック関係の人の募集は出さない
+     * 締め切り・終了した募集も出す（カードに「締め切り」「終了」が付く）。ブロック関係の人の募集と、見られない「友達だけ」の募集は出さない
      */
     public function index(Request $request): View
     {
@@ -25,6 +25,7 @@ class BookmarkController extends Controller
             ->with(['user', 'work', 'category', 'prefecture', 'candidateDates']) // N+1 対策（カードに出すもの）
             ->withCount('wantedUsers')
             ->whereNotIn('recruitments.user_id', $user->blockRelatedUserIds())
+            ->visibleTo($user) // 友達でなくなって見られなくなった「友達だけ」の募集は出さない（Issue #15）
             ->orderByPivot('created_at', 'desc')
             ->paginate(10);
 

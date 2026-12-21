@@ -217,6 +217,23 @@ class User extends Authenticatable
     }
 
     /**
+     * 友達（お互いにフォローしている人）の ID（Issue #15）
+     *
+     * @return Collection<int, int>
+     */
+    public function friendIds(): Collection
+    {
+        return DB::table('follows as mine')
+            ->join('follows as theirs', function ($join) {
+                $join->on('theirs.follower_id', '=', 'mine.followed_id')
+                    ->on('theirs.followed_id', '=', 'mine.follower_id');
+            })
+            ->where('mine.follower_id', $this->id)
+            ->pluck('mine.followed_id')
+            ->map(fn ($id) => (int) $id);
+    }
+
+    /**
      * 相手との関係（Issue #15）。「友達」は保存せず、2方向のフォローで判定する
      * friend：お互いにフォロー／following：自分だけ／followed：相手だけ／none：関係なし
      */

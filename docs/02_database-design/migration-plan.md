@@ -48,6 +48,7 @@
 | create_blocks_table | blocks（ブロック）を作る | #16 | ブラッシュアップ3（12/19） |
 | create_reports_table | reports（通報）を作る | #16 | ブラッシュアップ3（12/20） |
 | add_conditions_to_recruitments_table | recruitments に target_gender・min_age・max_age を追加 | #37 | ブラッシュアップ4（12/21） |
+| create_bookmarks_table | bookmarks（行きたいかも）を作る | #38 | ブラッシュアップ4（12/21） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -107,6 +108,14 @@ Schema::table('recruitments', function (Blueprint $table) {
     $table->string('target_gender')->nullable()->after('capacity');
     $table->unsignedTinyInteger('min_age')->nullable()->after('target_gender');
     $table->unsignedTinyInteger('max_age')->nullable()->after('min_age');
+});
+
+Schema::create('bookmarks', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('recruitment_id')->constrained()->cascadeOnDelete();
+    $table->timestamps();
+    $table->unique(['user_id', 'recruitment_id']);
 });
 
 Schema::create('messages', function (Blueprint $table) {

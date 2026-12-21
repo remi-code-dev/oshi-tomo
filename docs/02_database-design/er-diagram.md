@@ -53,6 +53,9 @@ erDiagram
     users ||--o{ blocks : "ブロックする（blocker_id）"
     users ||--o{ blocks : "ブロックされる（blocked_id）"
 
+    users ||--o{ bookmarks : "行きたいかもで保存する"
+    recruitments ||--o{ bookmarks : "保存される"
+
     users {
         bigint id PK
         varchar name
@@ -213,6 +216,14 @@ erDiagram
         timestamp updated_at
     }
 
+    bookmarks {
+        bigint id PK
+        bigint user_id FK
+        bigint recruitment_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
     notifications {
         char id PK
         varchar type
@@ -233,3 +244,4 @@ erDiagram
 | users ⇔ works（推しの作品） | user_work |
 | users ⇔ users（フォロー） | follows |
 | users ⇔ users（ブロック） | blocks |
+| users ⇔ recruitments（行きたいかも） | bookmarks |

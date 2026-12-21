@@ -28,6 +28,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | 15 | candidate_date_user | 候補の日時への 〇× | 中間（candidate_dates × users） | F-17 | Must |
 | 16 | messages | メッセージ | メイン | F-19 | Must |
 | 17 | blocks | ブロック | 中間（users × users） | F-20 | Must |
+| 18 | bookmarks | 行きたいかも | 中間（users × recruitments） | F-25 | Should |
 
 ※ 管理者画面は作らない（Won't）ため、公式情報は運営者が Seeder で登録し、お問い合わせは運営者が DB を直接確認する（Week 21 で決定）
 
@@ -533,3 +534,32 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 【備考】
 - お互いにブロックしたときは2行になる。募集を隠すかどうかは、どちらの向きの行があっても同じ
 - 解除したら行を消す
+
+---
+
+## 18. bookmarks（行きたいかも）
+
+だれがどの募集を「行きたいかも」で保存したか。Issue #38 で追加した。
+
+| カラム名 | 型 | NULL | デフォルト | 説明 |
+|----------|-----|------|-----------|------|
+| id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
+| user_id | BIGINT UNSIGNED | NO | - | 保存した人（FK → users） |
+| recruitment_id | BIGINT UNSIGNED | NO | - | 保存した募集（FK → recruitments） |
+| created_at | TIMESTAMP | YES | NULL | 作成日時（保存した日時。一覧の並び順に使う） |
+| updated_at | TIMESTAMP | YES | NULL | 更新日時 |
+
+【インデックス】
+- PRIMARY KEY (id)
+- UNIQUE KEY (user_id, recruitment_id)：同じ募集は1回だけ保存できる
+
+【外部キー】
+- user_id REFERENCES users(id) ON DELETE CASCADE
+- recruitment_id REFERENCES recruitments(id) ON DELETE CASCADE
+
+【制約（バリデーション）】
+- 自分の募集は保存できない
+
+【備考】
+- 取り消したら行を消す
+- 募集した人には知らせず、保存した数も出さない

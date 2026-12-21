@@ -134,10 +134,11 @@ class RecruitmentController extends Controller
         if (in_array($gap, self::AGE_GAPS, true)) {
             $filters['age_gap'] = $gap;
             $myAge = $user->birthday->age;
-            // 「○歳以上・○歳以下」を、生年月日の範囲に直す
+            // 「○歳以上・○歳以下」を、生年月日の範囲に直す（いちばん年上の人の誕生日 〜 いちばん年下の人の誕生日の次の日より前）
+            // 生年月日は時刻つき（00:00:00）で保存されることがあるので、終わりは「次の日より前」で比べる
             $oldest = now()->subYears($myAge + $gap + 1)->addDay()->toDateString();
-            $youngest = now()->subYears(max($myAge - $gap, 0))->toDateString();
-            $query->whereHas('user', fn ($u) => $u->whereBetween('birthday', [$oldest, $youngest]));
+            $youngestNextDay = now()->subYears(max($myAge - $gap, 0))->addDay()->toDateString();
+            $query->whereHas('user', fn ($u) => $u->where('birthday', '>=', $oldest)->where('birthday', '<', $youngestNextDay));
         }
 
         // 自分が条件（Issue #37）に合う募集だけ。Recruitment::matchesConditions() と同じ判定を SQL で書く
@@ -172,11 +173,13 @@ class RecruitmentController extends Controller
             return null;
         }
 
-        try {
-            return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
-        } catch (\Throwable) {
+        // 「2026-13-45」のような、ありえない日付は読まない（そのままだと翌年の2月などに読み替えられるため）
+        [$year, $month, $day] = array_map('intval', explode('-', $value));
+        if (! checkdate($month, $day, $year)) {
             return null;
         }
+
+        return Carbon::create($year, $month, $day);
     }
 
     /**

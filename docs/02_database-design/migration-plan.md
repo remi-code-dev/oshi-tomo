@@ -24,7 +24,7 @@
 | 6 | create_recruitment_user_table | recruitment_user | recruitments, users | Must | Week 22〜23 |
 | 7 | create_user_work_table | user_work | users, works | Should | Week 23 |
 | 8 | create_posts_table | posts | users, categories | Should | Week 23 |
-| 9 | create_follows_table | follows | users | Could | Week 24（余裕があれば） |
+| 9 | create_follows_table | follows | users | Could | ブラッシュアップ4（12/22）で作った |
 | 10 | create_reports_table | reports | users | Could | Week 24（余裕があれば） |
 | 11 | create_official_infos_table | official_infos | works | Could | Week 24（余裕があれば） |
 | 12 | create_contacts_table | contacts | users | Could | Week 24（余裕があれば） |
@@ -49,6 +49,8 @@
 | create_reports_table | reports（通報）を作る | #16 | ブラッシュアップ3（12/20） |
 | add_conditions_to_recruitments_table | recruitments に target_gender・min_age・max_age を追加 | #37 | ブラッシュアップ4（12/21） |
 | create_bookmarks_table | bookmarks（行きたいかも）を作る | #38 | ブラッシュアップ4（12/21） |
+| create_follows_table | follows（フォロー）を作る。形は「9. create_follows_table」のまま | #15 | ブラッシュアップ4（12/22） |
+| add_friends_only_to_recruitments_table | recruitments に friends_only（公開範囲）を追加 | #15 | ブラッシュアップ4（12/22） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -108,6 +110,10 @@ Schema::table('recruitments', function (Blueprint $table) {
     $table->string('target_gender')->nullable()->after('capacity');
     $table->unsignedTinyInteger('min_age')->nullable()->after('target_gender');
     $table->unsignedTinyInteger('max_age')->nullable()->after('min_age');
+});
+
+Schema::table('recruitments', function (Blueprint $table) {
+    $table->boolean('friends_only')->default(false)->after('max_age'); // 今ある募集は「全員」のまま
 });
 
 Schema::create('bookmarks', function (Blueprint $table) {

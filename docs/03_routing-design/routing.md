@@ -73,11 +73,11 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 投稿の更新 | PUT | /posts/{post} | posts.update | PostController@update | 必要 | 自分の投稿だけ | Should |
 | 投稿の削除 | DELETE | /posts/{post} | posts.destroy | PostController@destroy | 必要 | 自分の投稿だけ | Should |
 
-### プロフィール（F-02, F-09, F-14, F-15）
+### プロフィール（F-02, F-09, F-14, F-15, F-27）
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
 |-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
-| プロフィール（自分・他の人） | GET | /users/{user} | users.show | UserController@show | 不要 | - | Must |
+| プロフィール（自分・他の人）。募集している日のカレンダー（F-27）も出す | GET | /users/{user} | users.show | UserController@show | 不要 | - | Must |
 | プロフィールの編集フォーム（推しの登録を含む） | GET | /profile | profile.edit | ProfileController@edit | 必要 | （自分のプロフィールだけ表示される） | Must |
 | プロフィールの更新 | PATCH | /profile | profile.update | ProfileController@update | 必要 | （自分のプロフィールだけ更新される） | Must |
 | パスワードの変更 | PUT | /password | password.update | PasswordController@update | 必要 | （自分だけ） | Must |
@@ -365,6 +365,7 @@ require __DIR__.'/auth.php';
 | F-24 募集の条件 | US-31 | recruitments.create, recruitments.edit, recruitments.index, recruitments.show, recruitments.want |
 | F-25 行きたいかも | US-32 | bookmarks.index, recruitments.bookmark |
 | F-26 もう一度募集する | US-33 | recruitments.reopen, recruitments.wants.update（自動でまた締め切る） |
+| F-27 募集している日のカレンダー | US-34 | users.show |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

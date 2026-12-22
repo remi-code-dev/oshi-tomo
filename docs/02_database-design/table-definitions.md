@@ -147,6 +147,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | target_gender | VARCHAR(255) | YES | NULL | 性別の条件（female・male）。NULL は指定なし（Issue #37 で追加） |
 | min_age | TINYINT UNSIGNED | YES | NULL | 年齢の下限。NULL は下限なし（Issue #37 で追加） |
 | max_age | TINYINT UNSIGNED | YES | NULL | 年齢の上限。NULL は上限なし（Issue #37 で追加） |
+| friends_only | BOOLEAN | NO | false | 公開範囲。true は「友達だけ」、false は「全員」（Issue #15 で追加） |
 | description | TEXT | YES | NULL | 説明（任意） |
 | image_path | VARCHAR(255) | YES | NULL | 写真の保存パス（任意） |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
@@ -172,6 +173,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - capacity：1〜10
 - target_gender：female か male（other・no_answer は条件にできない）
 - min_age・max_age：18〜99。両方あるときは max_age ≧ min_age
+- friends_only：送られてこなければ false（全員）
 - description：1000文字以内
 - image_path：画像ファイル（1枚）
 
@@ -282,6 +284,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
   - 自分→相手 と 相手→自分 の両方がある：友達
   - 自分→相手 だけある：フォロー中
   - 相手→自分 だけある：フォローされています
+- ブラッシュアップ4（Issue #15）で作った。ブロックしたら、お互いの行を消す
 
 ---
 

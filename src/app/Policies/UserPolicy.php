@@ -29,6 +29,16 @@ class UserPolicy
     }
 
     /**
+     * フォローできるのは、自分以外で、ブロック関係のない人だけ（Issue #15）
+     * すでにフォローしている人を外すときも、ここを通る
+     */
+    public function follow(User $follower, User $user): bool
+    {
+        return $follower->id !== $user->id
+            && ! $follower->hasBlockWith($user);
+    }
+
+    /**
      * 通報できるのは、自分以外の人だけ（Issue #16）
      */
     public function report(User $reporter, User $user): bool

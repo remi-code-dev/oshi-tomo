@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Gender;
 use App\Enums\WantStatus;
 use Database\Factories\RecruitmentFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property Gender|null $target_gender
  * @property int|null $min_age
  * @property int|null $max_age
+ * @property bool $friends_only
  */
 class Recruitment extends Model
 {
@@ -42,6 +44,7 @@ class Recruitment extends Model
         'target_gender',
         'min_age',
         'max_age',
+        'friends_only',
         'description',
         'image_path',
     ];
@@ -57,7 +60,44 @@ class Recruitment extends Model
             'closed_at' => 'datetime',
             'allow_same_oshi' => 'boolean',
             'target_gender' => Gender::class, // 募集の条件（Issue #37）
+            'friends_only' => 'boolean', // 公開範囲（Issue #15）
         ];
+    }
+
+    /**
+     * その人が、この募集を見られるか（公開範囲。Issue #15）
+     * 「友達だけ」の募集は、募集した本人・今の友達・すでに「行きたい！」を押した人だけ見られる
+     * （押したあとに友達でなくなっても、承認やメッセージが使えなくならないように）
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        if (! $this->friends_only) {
+            return true;
+        }
+
+        return $user !== null
+            && ($user->id === $this->user_id
+                || $user->relationTo($this->user) === 'friend'
+                || $this->wantedUsers()->whereKey($user->id)->exists());
+    }
+
+    /**
+     * 見られる募集だけにする（一覧・プロフィール・行きたいかもで使う。Issue #15）
+     * isVisibleTo() と同じ判定を SQL で書く。ほかのテーブルと JOIN しても困らないように、列名に recruitments. を付ける
+     *
+     * @param  Builder<Recruitment>  $query
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): void
+    {
+        $query->where(function (Builder $q) use ($user) {
+            $q->where('recruitments.friends_only', false);
+
+            if ($user !== null) {
+                $q->orWhere('recruitments.user_id', $user->id)
+                    ->orWhereIn('recruitments.user_id', $user->friendIds())
+                    ->orWhereHas('wantedUsers', fn ($w) => $w->whereKey($user->id));
+            }
+        });
     }
 
     /**

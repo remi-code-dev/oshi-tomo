@@ -20,6 +20,8 @@ class UserController extends Controller
             ->withCount('wantedUsers')
             // ブロックした人・された人の募集は出さない（Issue #16）
             ->when($request->user()?->hasBlockWith($user), fn ($query) => $query->whereRaw('1 = 0'))
+            // 見られない「友達だけ」の募集は出さない（Issue #15）
+            ->visibleTo($request->user())
             ->orderByDesc('event_at')
             ->paginate(10);
 
@@ -28,6 +30,9 @@ class UserController extends Controller
         $isBlocking = (bool) $me?->blockedUsers()->whereKey($user->id)->exists();
         $sharesRecruitment = (bool) $me?->sharesUpcomingRecruitmentWith($user);
 
-        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment'));
+        // 相手との関係（Issue #15）。ログインしていて、自分以外のときだけ
+        $relation = $me && $me->id !== $user->id ? $me->relationTo($user) : null;
+
+        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment', 'relation'));
     }
 }

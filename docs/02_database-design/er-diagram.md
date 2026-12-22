@@ -107,6 +107,7 @@ erDiagram
         varchar target_gender
         tinyint min_age
         tinyint max_age
+        boolean friends_only
         text description
         varchar image_path
         timestamp created_at

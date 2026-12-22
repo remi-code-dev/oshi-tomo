@@ -26,7 +26,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work=...&category=...&prefecture=...&from=...&to=...&gender=...&age_gap=...&same_oshi=1&matchable=1 | recruitments.index | RecruitmentController@index | 不要 | - | Must |
 | 募集の作成フォーム | GET | /recruitments/create | recruitments.create | RecruitmentController@create | 必要 | - | Must |
 | 募集の保存 | POST | /recruitments | recruitments.store | RecruitmentController@store | 必要 | - | Must |
-| 募集の詳細 | GET | /recruitments/{recruitment} | recruitments.show | RecruitmentController@show | 不要 | - | Must |
+| 募集の詳細 | GET | /recruitments/{recruitment} | recruitments.show | RecruitmentController@show | 不要 | ブロック関係の人・見られない「友達だけ」の募集は 404 | Must |
 | 募集の編集フォーム | GET | /recruitments/{recruitment}/edit | recruitments.edit | RecruitmentController@edit | 必要 | 自分の募集だけ | Must |
 | 募集の更新 | PUT | /recruitments/{recruitment} | recruitments.update | RecruitmentController@update | 必要 | 自分の募集だけ | Must |
 | 募集の削除 | DELETE | /recruitments/{recruitment} | recruitments.destroy | RecruitmentController@destroy | 必要 | 自分の募集だけ | Must |
@@ -81,7 +81,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | プロフィールの更新 | PATCH | /profile | profile.update | ProfileController@update | 必要 | （自分のプロフィールだけ更新される） | Must |
 | パスワードの変更 | PUT | /password | password.update | PasswordController@update | 必要 | （自分だけ） | Must |
 | 退会 | DELETE | /profile | profile.destroy | ProfileController@destroy | 必要 | （自分だけ） | Must |
-| フォローする・解除する（Ajax） | POST | /users/{user}/follow | users.follow | FollowController@toggle | 必要 | 自分以外 | Could |
+| フォローする・解除する（Ajax） | POST | /users/{user}/follow | users.follow | FollowController@toggle | 必要 | 自分以外で、ブロック関係のない人 | Could |
 
 ### 通知（F-16）
 
@@ -271,6 +271,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの部屋 | 古いメッセージが上。自分のメッセージは右、ほかの人のメッセージは左に名前つきで出す |
 | 募集の詳細・メッセージの部屋 | 日程が決まってから、その日時が過ぎるまで、会う前の注意（F-23）を出す。募集した人と承認された人だけ。「参加をやめても大丈夫」は承認された人だけ |
 | 募集の一覧 | 絞り込み（F-05）の欄はふだん閉じておき、「⚙ 絞り込み（数）」で使っている数を出す。検索・絞り込みをしているときは件数を出す。年の差と「条件に合う募集だけ」は、ログインしている人にだけ出す |
+| プロフィール | フォローのボタンと、相手との関係（🤝 友達・フォローされています）は、ログインしていて、自分以外・ブロック関係のない人にだけ出す。フォロワーの一覧と数は出さない |
+| 募集の一覧・詳細・プロフィール・行きたいかも | 「友達だけ」の募集は、募集した本人・友達・すでに「行きたい！」を押した人にだけ出し、「👥 友達だけ」のラベルを付ける |
 | 募集の一覧・詳細 | 募集の条件（F-24）を、一覧ではラベル、詳細では「条件」の行で出す。条件に合わない人には、「行きたい！」の代わりに「この募集の条件に合いません」を出す |
 | 募集の詳細 | 〇× の欄は、「行きたい！」を押した本人にだけ表示する。ほかの人の 〇× と「日程を決める」は、募集した本人にだけ表示する |
 | 募集の詳細・カード | 日程が決まったら、決まった日時だけを「決定」の印つきで出す。決まる前は、カードには一番早い候補と「ほか○件」を出す |
@@ -350,7 +352,7 @@ require __DIR__.'/auth.php';
 | F-12 公式情報 | US-14 | official-infos.index |
 | F-13 お問い合わせ | US-15 | contacts.create / store |
 | F-14 年齢の範囲表示 | US-19 | users.show（ログイン時だけ表示） |
-| F-15 フォロー | US-20, US-21 | users.follow（Ajax）, users.show |
+| F-15 フォロー・公開範囲 | US-20, US-21 | users.follow（Ajax）, users.show, recruitments.create, recruitments.edit, recruitments.index, recruitments.show |
 | F-16 通知 | US-23 | notifications.index |
 | F-17 日程（候補の日時・〇×・決める） | US-24 | recruitments.store / update（候補の日時）, recruitments.answers.update, recruitments.date.decide |
 | F-18 締め切り | US-25 | recruitments.close, recruitments.date.decide（自動） |

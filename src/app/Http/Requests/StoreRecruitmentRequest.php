@@ -20,6 +20,14 @@ class StoreRecruitmentRequest extends FormRequest
     }
 
     /**
+     * 公開範囲（Issue #15）は、送られてこなければ「全員」（false）にする
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['friends_only' => $this->boolean('friends_only')]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -45,6 +53,8 @@ class StoreRecruitmentRequest extends FormRequest
             // 年齢は登録できる18歳から。上限は、下限があるときだけ下限以上か確かめる
             'min_age' => ['nullable', 'integer', 'between:18,99'],
             'max_age' => ['nullable', 'integer', 'between:18,99', Rule::when($this->filled('min_age'), 'gte:min_age')],
+            // 公開範囲（Issue #15）。true なら「友達だけ」
+            'friends_only' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'image', 'max:5120'], // 5MB まで
         ];
@@ -70,6 +80,7 @@ class StoreRecruitmentRequest extends FormRequest
             'target_gender' => '性別の条件',
             'min_age' => '年齢の下限',
             'max_age' => '年齢の上限',
+            'friends_only' => '公開範囲',
             'description' => '説明',
             'image' => '写真',
         ];

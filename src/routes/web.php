@@ -4,6 +4,7 @@ use App\Http\Controllers\BlockController;
 use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CandidateDateAnswerController;
 use App\Http\Controllers\DateDecisionController;
+use App\Http\Controllers\FollowController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -56,6 +57,9 @@ Route::middleware('auth')->group(function () {
 
     // 参加をやめる（Issue #16）
     Route::post('/recruitments/{recruitment}/leave', [RecruitmentLeaveController::class, 'store'])->name('recruitments.leave');
+
+    // フォローする・外す（Ajax。Issue #15）
+    Route::post('/users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow');
 
     // ブロック（Issue #16）。一覧・ブロックする・解除する
     Route::get('/blocks', [BlockController::class, 'index'])->name('blocks.index');

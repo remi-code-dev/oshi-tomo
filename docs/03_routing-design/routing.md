@@ -23,7 +23,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
 |-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
-| 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work_id=...&category_id=...&prefecture_id=... | recruitments.index | RecruitmentController@index | 不要 | - | Must |
+| 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work=...&category=...&prefecture=...&from=...&to=...&gender=...&age_gap=...&same_oshi=1&matchable=1 | recruitments.index | RecruitmentController@index | 不要 | - | Must |
 | 募集の作成フォーム | GET | /recruitments/create | recruitments.create | RecruitmentController@create | 必要 | - | Must |
 | 募集の保存 | POST | /recruitments | recruitments.store | RecruitmentController@store | 必要 | - | Must |
 | 募集の詳細 | GET | /recruitments/{recruitment} | recruitments.show | RecruitmentController@show | 不要 | - | Must |
@@ -263,6 +263,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの一覧 | 最後のメッセージが新しい順に20件ずつ。まだメッセージがない部屋は下に出す |
 | メッセージの部屋 | 古いメッセージが上。自分のメッセージは右、ほかの人のメッセージは左に名前つきで出す |
 | 募集の詳細・メッセージの部屋 | 日程が決まってから、その日時が過ぎるまで、会う前の注意（F-23）を出す。募集した人と承認された人だけ。「参加をやめても大丈夫」は承認された人だけ |
+| 募集の一覧 | 絞り込み（F-05）の欄はふだん閉じておき、「⚙ 絞り込み（数）」で使っている数を出す。検索・絞り込みをしているときは件数を出す。年の差と「条件に合う募集だけ」は、ログインしている人にだけ出す |
 | 募集の一覧・詳細 | 募集の条件（F-24）を、一覧ではラベル、詳細では「条件」の行で出す。条件に合わない人には、「行きたい！」の代わりに「この募集の条件に合いません」を出す |
 | 募集の詳細 | 〇× の欄は、「行きたい！」を押した本人にだけ表示する。ほかの人の 〇× と「日程を決める」は、募集した本人にだけ表示する |
 | 募集の詳細・カード | 日程が決まったら、決まった日時だけを「決定」の印つきで出す。決まる前は、カードには一番早い候補と「ほか○件」を出す |

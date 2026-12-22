@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Gender;
 use App\Enums\WantStatus;
 use App\Http\Requests\StoreRecruitmentRequest;
 use App\Http\Requests\UpdateRecruitmentRequest;
@@ -9,7 +10,9 @@ use App\Models\CandidateDate;
 use App\Models\Category;
 use App\Models\Prefecture;
 use App\Models\Recruitment;
+use App\Models\User;
 use App\Models\Work;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -22,7 +25,13 @@ use Illuminate\View\View;
 class RecruitmentController extends Controller
 {
     /**
-     * 募集一覧（ログイン不要）。キーワード検索つき
+     * 年の差の絞り込みで選べる数（Issue #20）
+     * 1歳差などを選べると、出る・出ないの違いから相手の年齢が分かってしまうので、3歳差からにする
+     */
+    public const AGE_GAPS = [3, 5, 10];
+
+    /**
+     * 募集一覧（ログイン不要）。キーワード検索と絞り込みつき
      */
     public function index(Request $request): View
     {
@@ -48,11 +57,129 @@ class RecruitmentController extends Controller
             });
         }
 
+        // 絞り込み（Issue #20）。使った絞り込みの値を受け取り、画面に戻す
+        $filters = $this->applyFilters($query, $request);
+
         $recruitments = $query->latest() // 新しく投稿された順
             ->paginate(10)
-            ->withQueryString(); // 2ページ目以降にもキーワードを引き継ぐ
+            ->withQueryString(); // 2ページ目以降にもキーワードと絞り込みを引き継ぐ
 
-        return view('recruitments.index', compact('recruitments', 'keyword'));
+        return view('recruitments.index', [
+            'recruitments' => $recruitments,
+            'keyword' => $keyword,
+            'filters' => $filters,
+            'ageGaps' => self::AGE_GAPS,
+            ...$this->formOptions(), // 作品・カテゴリ・エリアの選択肢
+        ]);
+    }
+
+    /**
+     * 絞り込みを、募集を探すクエリに足す（Issue #20）
+     * おかしな値（ない ID、日付でない文字など）は、エラーにせず「指定なし」として扱う
+     *
+     * @param  Builder<Recruitment>  $query
+     * @return array<string, mixed> 使った絞り込み（画面の初期値と、使っている数に使う）
+     */
+    private function applyFilters(Builder $query, Request $request): array
+    {
+        $user = $request->user();
+        $filters = [];
+
+        // 作品・カテゴリ・エリア
+        foreach (['work' => 'work_id', 'category' => 'category_id', 'prefecture' => 'prefecture_id'] as $name => $column) {
+            if ($request->integer($name) > 0) {
+                $filters[$name] = $request->integer($name);
+                $query->where($column, $filters[$name]);
+            }
+        }
+
+        // 日付（期間）。日程が決まった募集は決まった日時で、決まる前は候補の日時が1つでも期間に入っていれば出す
+        $from = $this->parseDate($request->string('from')->toString());
+        $to = $this->parseDate($request->string('to')->toString());
+        if ($from || $to) {
+            $filters['from'] = $from?->toDateString();
+            $filters['to'] = $to?->toDateString();
+            $start = $from?->startOfDay() ?? now();
+            $end = $to?->endOfDay();
+            $inPeriod = fn ($q, string $column) => $q->where($column, '>=', $start)
+                ->when($end, fn ($q) => $q->where($column, '<=', $end));
+
+            $query->where(function ($q) use ($inPeriod) {
+                $q->where(fn ($q) => $inPeriod($q->whereNotNull('date_decided_at'), 'event_at'))
+                    ->orWhere(fn ($q) => $q->whereNull('date_decided_at')
+                        ->whereHas('candidateDates', fn ($c) => $inPeriod($c, 'starts_at')));
+            });
+        }
+
+        // 募集した人の性別。「その他」「答えない」の人の募集は、性別を選んだときは出さない
+        $gender = Gender::tryFrom($request->string('gender')->toString());
+        if (in_array($gender, [Gender::Female, Gender::Male], true)) {
+            $filters['gender'] = $gender->value;
+            $query->whereHas('user', fn ($u) => $u->where('gender', $gender->value));
+        }
+
+        // 同担OKの募集だけ
+        if ($request->boolean('same_oshi')) {
+            $filters['same_oshi'] = true;
+            $query->where('allow_same_oshi', true);
+        }
+
+        // ここから下は、自分の年齢・性別を使うので、ログインしている人だけ
+        if (! $user) {
+            return $filters;
+        }
+
+        // 年の差。自分の年齢から、選んだ差の中にいる人の募集だけ
+        $gap = $request->integer('age_gap');
+        if (in_array($gap, self::AGE_GAPS, true)) {
+            $filters['age_gap'] = $gap;
+            $myAge = $user->birthday->age;
+            // 「○歳以上・○歳以下」を、生年月日の範囲に直す（いちばん年上の人の誕生日 〜 いちばん年下の人の誕生日の次の日より前）
+            // 生年月日は時刻つき（00:00:00）で保存されることがあるので、終わりは「次の日より前」で比べる
+            $oldest = now()->subYears($myAge + $gap + 1)->addDay()->toDateString();
+            $youngestNextDay = now()->subYears(max($myAge - $gap, 0))->addDay()->toDateString();
+            $query->whereHas('user', fn ($u) => $u->where('birthday', '>=', $oldest)->where('birthday', '<', $youngestNextDay));
+        }
+
+        // 自分が条件（Issue #37）に合う募集だけ。Recruitment::matchesConditions() と同じ判定を SQL で書く
+        if ($request->boolean('matchable')) {
+            $filters['matchable'] = true;
+            $this->whereMatchesConditions($query, $user);
+        }
+
+        return $filters;
+    }
+
+    /**
+     * その人が条件（性別・年齢）に合う募集だけにする（Issue #37・#20）
+     *
+     * @param  Builder<Recruitment>  $query
+     */
+    private function whereMatchesConditions(Builder $query, User $user): void
+    {
+        $age = $user->birthday->age;
+
+        $query->where(fn ($q) => $q->whereNull('target_gender')->orWhere('target_gender', $user->gender->value))
+            ->where(fn ($q) => $q->whereNull('min_age')->orWhere('min_age', '<=', $age))
+            ->where(fn ($q) => $q->whereNull('max_age')->orWhere('max_age', '>=', $age));
+    }
+
+    /**
+     * 「2026-12-21」の形の日付を読む。読めなければ null
+     */
+    private function parseDate(string $value): ?Carbon
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        // 「2026-13-45」のような、ありえない日付は読まない（そのままだと翌年の2月などに読み替えられるため）
+        [$year, $month, $day] = array_map('intval', explode('-', $value));
+        if (! checkdate($month, $day, $year)) {
+            return null;
+        }
+
+        return Carbon::create($year, $month, $day);
     }
 
     /**

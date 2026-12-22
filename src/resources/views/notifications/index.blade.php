@@ -25,6 +25,8 @@
                                 {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」に「行きたい！」を押しました
                             @elseif ($notification->type === \App\Notifications\MemberLeft::class)
                                 {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」への参加をやめました（参加する人：{{ $notification->data['approved_count'] }}／{{ $notification->data['capacity'] }}人）
+                            @elseif ($notification->type === \App\Notifications\RecruitmentReopened::class)
+                                「{{ $notification->data['recruitment_title'] }}」の募集がもう一度始まりました
                             @elseif ($notification->type === \App\Notifications\RecruitmentClosed::class)
                                 「{{ $notification->data['recruitment_title'] }}」の募集は締め切られました
                             @elseif ($notification->type === \App\Notifications\DateDecided::class)

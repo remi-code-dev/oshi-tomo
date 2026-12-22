@@ -47,6 +47,9 @@ Route::middleware('auth')->group(function () {
     // 募集を締め切る（Issue #34）
     Route::post('/recruitments/{recruitment}/close', [RecruitmentCloseController::class, 'store'])->name('recruitments.close');
 
+    // もう一度募集する（締め切りを外す。Issue #46）
+    Route::delete('/recruitments/{recruitment}/close', [RecruitmentCloseController::class, 'destroy'])->name('recruitments.reopen');
+
     // 自分あての通知の一覧（Issue #32）
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 

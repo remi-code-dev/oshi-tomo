@@ -8,12 +8,14 @@ use App\Models\Recruitment;
 use App\Models\User;
 use App\Notifications\MemberLeft;
 use App\Notifications\NewMessage;
+use App\Notifications\RecruitmentClosed;
 use App\Notifications\RecruitmentWanted;
 use App\Notifications\WantReplied;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class WantController extends Controller
@@ -116,6 +118,18 @@ class WantController extends Controller
             // 承認が外れたら部屋に入れなくなるので、メッセージの通知も消す（押すと 403 になるのを防ぐ。Issue #35）
             if ($status !== WantStatus::Approved) {
                 $this->deleteMessageNotification($locked, $user);
+            }
+
+            // もう一度募集した（日程が決まっている）募集で、承認が募集人数までそろったら、また締め切る（Issue #46）
+            // 返事待ちの人には「締め切られた」と知らせる（日程を決めて締め切ったときと同じ）
+            if ($status === WantStatus::Approved
+                && $locked->date_decided_at !== null
+                && $locked->approvedUsers()->count() >= $locked->capacity) {
+                $locked->forceFill(['closed_at' => now()])->save();
+                Notification::send(
+                    $locked->wantedUsers()->wherePivot('status', WantStatus::Pending->value)->get(),
+                    new RecruitmentClosed($locked),
+                );
             }
         });
 

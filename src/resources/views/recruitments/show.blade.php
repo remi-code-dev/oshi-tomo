@@ -109,6 +109,12 @@
                     @endif
                 @else
                     @cannot('selectMember', $recruitment)
+                        {{-- もう一度募集した、日程が決まっている募集（Issue #46）。〇×はないので、日時を先に伝える --}}
+                        @if ($recruitment->date_decided_at && ! $recruitment->isClosed() && ! $myStatus)
+                            <p class="mb-3 rounded-md bg-gray-50 px-4 py-3 text-center text-sm text-gray-700">
+                                日程は {{ $recruitment->event_at->isoFormat('M/D(ddd) HH:mm') }} に決まっています。<br>この日に行ける方だけ押してください。
+                            </p>
+                        @endif
                         {{--
                             他の人の募集：Alpine.js で、ページを再読み込みせずに押す・取り消す
                             fetch で POST → WantController が JSON {wanted, count} を返す → 表示を切り替える
@@ -256,17 +262,31 @@
                             @endif
                         </p>
                         @include('recruitments._wanted-users')
-                        @if (! $recruitment->isClosed())
+                        {{-- 日程がまだ決まっていないときだけ（もう一度募集した募集は、日時が決まったまま。Issue #46） --}}
+                        @if (! $recruitment->isClosed() && $recruitment->date_decided_at === null)
                             @include('recruitments._decide-date')
                         @endif
 
-                        {{-- 手動で締め切る（Issue #34）。再開はできないので、確認してから送る --}}
+                        {{-- 手動で締め切る（Issue #34）。確認してから送る --}}
                         @can('close', $recruitment)
                             <form method="POST" action="{{ route('recruitments.close', $recruitment) }}" class="mt-6"
-                                  onsubmit="return confirm('募集を締め切りますか？締め切ると、再開はできません。')">
+                                  onsubmit="return confirm('募集を締め切りますか？\n締め切ったあとも、空きがあれば、もう一度募集できます。')">
                                 @csrf
                                 <button type="submit" class="w-full rounded-md border border-gray-300 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">募集を締め切る</button>
                                 <p class="mt-1 text-center text-xs text-gray-500">締め切ると、新しく「行きたい！」を押せなくなります</p>
+                            </form>
+                        @endcan
+
+                        {{-- もう一度募集する（Issue #46）。締め切ったあと、空きがあるときだけ --}}
+                        @can('reopen', $recruitment)
+                            <form method="POST" action="{{ route('recruitments.reopen', $recruitment) }}" class="mt-6"
+                                  onsubmit="return confirm('もう一度募集しますか？\n{{ $recruitment->date_decided_at ? '日時は変わりません。' : '' }}返事待ちの人に知らせます。')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="w-full rounded-md border border-pink-300 py-2.5 text-sm font-bold text-pink-600 hover:bg-pink-50">
+                                    もう一度募集する（あと{{ $recruitment->capacity - $recruitment->approvedUsers()->count() }}人）
+                                </button>
+                                <p class="mt-1 text-center text-xs text-gray-500">参加する人が抜けて空きがあるときに、また「行きたい！」を受け付けます</p>
                             </form>
                         @endcan
                     @endcannot

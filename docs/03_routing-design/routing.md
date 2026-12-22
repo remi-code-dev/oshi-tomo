@@ -35,6 +35,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 候補の日時に 〇× を付ける | PUT | /recruitments/{recruitment}/answers | recruitments.answers.update | CandidateDateAnswerController@update | 必要 | 「行きたい！」を押していて、見送りではない人 | Must |
 | 日程を決める | POST | /recruitments/{recruitment}/date | recruitments.date.decide | DateDecisionController@store | 必要 | 自分の募集だけ | Must |
 | 募集を締め切る | POST | /recruitments/{recruitment}/close | recruitments.close | RecruitmentCloseController@store | 必要 | 自分の募集で、まだ締め切っていない | Must |
+| もう一度募集する（F-26） | DELETE | /recruitments/{recruitment}/close | recruitments.reopen | RecruitmentCloseController@destroy | 必要 | 自分の募集で、締め切っていて、日時が過ぎていなくて、空きがある | Should |
 | 参加をやめる（F-21） | POST | /recruitments/{recruitment}/leave | recruitments.leave | RecruitmentLeaveController@store | 必要 | 承認された人 | Must |
 
 ### メッセージ（F-19）
@@ -174,7 +175,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 ### 締め切りのルール（F-18）
 
 - 締め切りになるのは、日程を決めたとき（自動）と、募集した人が「募集を締め切る」を押したとき（確認ダイアログを出す）。日時が過ぎた募集も、締め切りとして扱う
-- 締め切ったら再開はできない
+- 締め切ったあと、空きがあれば、募集した人はもう一度募集できる（F-26）。日程が決まっている募集は、日時はそのままで、承認が募集人数までそろったら自動でまた締め切る
 - 締め切った募集では、「行きたい！」を押す・取り消す、〇× を付ける、承認・見送りを変える、日程を決める、のどれもできない（日程を決めたあとに人が変わると、「承認した人全員が 〇」が崩れるため）
 
 ### メッセージのルール（F-19）
@@ -200,7 +201,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 
 - 承認された人は、締め切ったあと・日時が過ぎたあとでもやめられる。2回押されても1回分になるように、募集の行をロックする
 - 「行きたい！」・〇×・その募集の通知を消す。送ったメッセージは残す
-- 締め切ったあとに空きができても、募集は再開しない（もう一度募集する機能は #46）
+- 締め切ったあとに空きができても、自動では再募集しない。募集した人が「もう一度募集する」（F-26）を選べる
 
 ### 通報のルール（F-11）
 
@@ -363,6 +364,7 @@ require __DIR__.'/auth.php';
 | F-23 会う前の注意 | US-30 | recruitments.show, recruitments.messages.show |
 | F-24 募集の条件 | US-31 | recruitments.create, recruitments.edit, recruitments.index, recruitments.show, recruitments.want |
 | F-25 行きたいかも | US-32 | bookmarks.index, recruitments.bookmark |
+| F-26 もう一度募集する | US-33 | recruitments.reopen, recruitments.wants.update（自動でまた締め切る） |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

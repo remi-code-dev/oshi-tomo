@@ -169,7 +169,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - title：50文字以内
 - event_at：フォームからは受け取らず、候補の日時（candidate_dates）から決める
 - 日程が決まったあとは、event_at・候補の日時を変えられない
-- closed_at：日程が決まったら自動で、または募集した人が手動で入れる。一度入れたら消さない（再開はできない）
+- closed_at：日程が決まったら自動で、または募集した人が手動で入れる。空きがあれば、もう一度募集するときに NULL に戻す（Issue #46）
 - capacity：1〜10
 - target_gender：female か male（other・no_answer は条件にできない）
 - min_age・max_age：18〜99。両方あるときは max_age ≧ min_age
@@ -413,6 +413,7 @@ Laravel の通知機能が使うテーブル（`make:notifications-table` で作
 | WantReplied | 「行きたい！」を押した人 | recruitment_id, recruitment_title, status（`approved`／`declined`） |
 | DateDecided | 承認された人 | recruitment_id, recruitment_title, starts_at（決まった日時） |
 | RecruitmentClosed | 返事待ちの人（手動のときは承認された人も） | recruitment_id, recruitment_title |
+| RecruitmentReopened | 返事待ちの人（Issue #46） | recruitment_id, recruitment_title |
 | NewMessage | 部屋のメンバー（送った人を除く） | recruitment_id, recruitment_title |
 | MemberLeft | 募集した人 | recruitment_id, recruitment_title, user_id, user_name（やめた人）, approved_count（残った承認の人数）, capacity（募集人数） |
 

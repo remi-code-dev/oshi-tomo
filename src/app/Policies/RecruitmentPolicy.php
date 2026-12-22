@@ -96,6 +96,18 @@ class RecruitmentPolicy
     }
 
     /**
+     * もう一度募集できるのは、募集した本人で、締め切っていて、日時が過ぎていなくて、
+     * 承認した人が募集人数より少ない（空きがある）募集だけ（Issue #46）
+     */
+    public function reopen(User $user, Recruitment $recruitment): bool
+    {
+        return $user->id === $recruitment->user_id
+            && $recruitment->closed_at !== null
+            && ! $recruitment->event_at->isPast()
+            && $recruitment->approvedUsers()->count() < $recruitment->capacity;
+    }
+
+    /**
      * メッセージの部屋を見る・送ることができるのは、募集した本人と、承認された人だけ（Issue #35）
      * 締め切ったあとや日時が過ぎたあとも使える（待ち合わせの連絡やお礼のため）
      */

@@ -23,7 +23,7 @@
 |----|--------|---------|------|
 | - | 要件定義書 | [requirements.md](requirements.md) | 何を作るか（Week 18。Week 21 で確定版 2.0） |
 | 01 | 画面設計 | [01_screen-design/figma.md](01_screen-design/figma.md) | Figma のワイヤーフレーム（6画面）、画面遷移図 [screen-transition.png](01_screen-design/screen-transition.png) |
-| 02 | DB設計 | [02_database-design/table-definitions.md](02_database-design/table-definitions.md) | テーブル定義（17テーブル） |
+| 02 | DB設計 | [02_database-design/table-definitions.md](02_database-design/table-definitions.md) | テーブル定義（18テーブル） |
 | | | [02_database-design/er-diagram.md](02_database-design/er-diagram.md) | ER図（Mermaid）。画像版 [er-diagram.png](02_database-design/er-diagram.png) |
 | | | [02_database-design/migration-plan.md](02_database-design/migration-plan.md) | マイグレーションを作る順番と内容、Seeder |
 | 03 | ルーティング設計 | [03_routing-design/routing.md](03_routing-design/routing.md) | 画面と URL・HTTP メソッドの一覧、Policy、Ajax の JSON |

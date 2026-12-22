@@ -45,6 +45,13 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの部屋 | GET | /recruitments/{recruitment}/messages | recruitments.messages.show | MessageController@show | 必要 | 募集した本人と、承認された人 | Must |
 | メッセージの送信 | POST | /recruitments/{recruitment}/messages | recruitments.messages.store | MessageController@store | 必要 | 募集した本人と、承認された人 | Must |
 
+### 行きたいかも（F-25）
+
+| 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
+|-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
+| 保存した募集の一覧 | GET | /bookmarks | bookmarks.index | BookmarkController@index | 必要 | （自分が保存した募集だけ表示される） | Should |
+| 保存する・取り消す（Ajax） | POST | /recruitments/{recruitment}/bookmark | recruitments.bookmark | BookmarkController@toggle | 必要 | 自分の募集以外（締め切ったあとでもできる） | Should |
+
 ### ブロック（F-20）
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
@@ -282,6 +289,9 @@ Route::redirect('/', '/recruitments');
 Route::middleware('auth')->group(function () {
     Route::resource('recruitments', RecruitmentController::class)->except(['index', 'show']);
     Route::post('/recruitments/{recruitment}/want', [WantController::class, 'toggle'])->name('recruitments.want');
+
+    Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
+    Route::post('/recruitments/{recruitment}/bookmark', [BookmarkController::class, 'toggle'])->name('recruitments.bookmark');
     Route::patch('/recruitments/{recruitment}/wants/{user}', [WantController::class, 'update'])->name('recruitments.wants.update');
 
     Route::put('/recruitments/{recruitment}/answers', [CandidateDateAnswerController::class, 'update'])->name('recruitments.answers.update');
@@ -350,6 +360,7 @@ require __DIR__.'/auth.php';
 | F-22 利用規約・プライバシーポリシー | US-29 | terms, privacy |
 | F-23 会う前の注意 | US-30 | recruitments.show, recruitments.messages.show |
 | F-24 募集の条件 | US-31 | recruitments.create, recruitments.edit, recruitments.index, recruitments.show, recruitments.want |
+| F-25 行きたいかも | US-32 | bookmarks.index, recruitments.bookmark |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 
@@ -370,6 +381,7 @@ require __DIR__.'/auth.php';
 | メッセージの一覧（ブラッシュアップ3で追加。Figma にはない） | messages.index |
 | メッセージの部屋（ブラッシュアップ3で追加。Figma にはない） | recruitments.messages.show |
 | ブロックした人の一覧（ブラッシュアップ3で追加。Figma にはない） | blocks.index |
+| 行きたいかも（ブラッシュアップ4で追加。Figma にはない） | bookmarks.index |
 | 利用規約・プライバシーポリシー（ブラッシュアップ3で追加。Figma にはない） | terms / privacy |
 
 ### 3. 他人のデータを編集・削除できてしまうルートがないか

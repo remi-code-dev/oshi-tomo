@@ -27,6 +27,7 @@
 - ✅ 一緒に行く人を選ぶ（「行きたい！」を押した人を、承認・見送りにする）
 - ✅ 日程を決める（候補を5つまで出し、〇× を付けてもらって決める）・募集の締め切り
 - ✅ 募集の条件（性別・年齢の範囲。合わない人は「行きたい！」を押せない）
+- ✅ 行きたいかも（気になる募集を保存して、あとで見返す。募集した人には知らせない）
 - ✅ メッセージ（募集した人と、承認された人だけのグループ）
 - ✅ アプリ内の通知（承認・日程の決定・新しいメッセージなど）
 - ✅ 安全のための機能（ブロック・通報・参加をやめる・会う前の注意・利用規約とプライバシーポリシー）
@@ -180,13 +181,12 @@ npm run dev
 
 5. **コード品質**
    - Policy で権限管理、FormRequest でバリデーションを分離
-   - PHPUnit のテスト 146件（CRUD・権限・日程・メッセージ・ブロック・通報・認証など）
+   - PHPUnit のテスト 152件（CRUD・権限・日程・メッセージ・ブロック・通報・認証など）
    - 同時に操作されても人数や通知がずれないように、承認・日程の決定・締め切りでは募集の行をロックする（トランザクションと `lockForUpdate()`）
    - GitHub Actions で、push のたびに PHP CS Fixer・PHPStan（レベル5）・PHPUnit を実行
 
 ## 🚀 今後の拡張予定
 
-- [ ] 気になる募集を保存する「行きたいかも」（#38）
 - [ ] 参加する人が抜けたら、もう一度募集する（#46）
 - [ ] プロフィールに、募集している日をカレンダーで出す（#43）
 - [ ] X でログインする（#39）
@@ -206,7 +206,7 @@ npm run dev
 | [要件定義書](docs/requirements.md) | ペルソナ・MVP・ユーザーストーリー・機能要件・非機能要件 |
 | [設計書の概要](docs/00_overview.md) | 設計書の一覧と、設計で決めたこと |
 | [画面設計](docs/01_screen-design/figma.md) | Figma のワイヤーフレーム（6画面）・画面遷移図 |
-| [DB設計](docs/02_database-design/table-definitions.md) | テーブル定義（17テーブル）・[ER図](docs/02_database-design/er-diagram.md) |
+| [DB設計](docs/02_database-design/table-definitions.md) | テーブル定義（18テーブル）・[ER図](docs/02_database-design/er-diagram.md) |
 | [ルーティング設計](docs/03_routing-design/routing.md) | 画面と URL・HTTP メソッドの一覧、Policy・Ajax のルート |
 | [見積もり](docs/04_estimation/workload.md) | 機能別の工数・[スケジュール](docs/04_estimation/schedule.md) |
 | [インフラ構成図](docs/05_infrastructure/infrastructure.md) | 本番（AWS）と開発（Docker）の構成 |

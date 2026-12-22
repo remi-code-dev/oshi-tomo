@@ -157,6 +157,39 @@
                                 </p>
                             @endcan
 
+                            {{-- 行きたいかも（Issue #38）。ページを再読み込みせずに保存・取り消し。募集した人には知らせない --}}
+                            @can('bookmark', $recruitment)
+                                <div x-data="{
+                                    bookmarked: {{ $bookmarked ? 'true' : 'false' }},
+                                    saving: false,
+                                    async toggleBookmark() {
+                                        if (this.saving) return; // 通信中は押せない（二重送信を防ぐ）
+                                        this.saving = true;
+                                        try {
+                                            const res = await fetch('{{ route('recruitments.bookmark', $recruitment) }}', {
+                                                method: 'POST',
+                                                headers: {
+                                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                                    'Accept': 'application/json',
+                                                },
+                                            });
+                                            if (!res.ok) throw new Error(res.status);
+                                            this.bookmarked = (await res.json()).bookmarked;
+                                        } catch (e) {
+                                            alert('通信に失敗しました。もう一度お試しください。');
+                                        } finally {
+                                            this.saving = false;
+                                        }
+                                    },
+                                }" class="mt-2 text-center">
+                                    <button type="button" @click="toggleBookmark()" :disabled="saving" :aria-pressed="bookmarked.toString()"
+                                            :class="bookmarked ? 'text-yellow-600' : 'text-gray-500'"
+                                            class="text-sm font-bold hover:underline disabled:opacity-50">
+                                        <span x-text="bookmarked ? '★ 保存済み（行きたいかも）' : '☆ 行きたいかも'">{{ $bookmarked ? '★ 保存済み（行きたいかも）' : '☆ 行きたいかも' }}</span>
+                                    </button>
+                                </div>
+                            @endcan
+
                             {{-- 返事の表示（Issue #11）。押した本人にだけ見える。締め切ったあとは「返事待ち」を出さない --}}
                             @unless ($recruitment->isClosed())
                                 <p x-show="status === 'pending'" @if ($myStatus !== \App\Enums\WantStatus::Pending) style="display: none" @endif

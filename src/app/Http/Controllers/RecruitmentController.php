@@ -258,7 +258,10 @@ class RecruitmentController extends Controller
         // 承認される前に出すと、ブロックした相手がどこへ行くか分かってしまうため
         $hasBlockedMember = $myStatus === WantStatus::Approved && $recruitment->hasMemberBlockedBy($request->user());
 
-        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers', 'canOpenMessages', 'hasBlockedMember'));
+        // 「行きたいかも」で保存しているか（Issue #38）
+        $bookmarked = (bool) $request->user()?->bookmarkedRecruitments()->whereKey($recruitment->id)->exists();
+
+        return view('recruitments.show', compact('recruitment', 'myStatus', 'wantedUsers', 'answers', 'myAnswers', 'canOpenMessages', 'hasBlockedMember', 'bookmarked'));
     }
 
     /**

@@ -110,6 +110,16 @@ class User extends Authenticatable
     }
 
     /**
+     * 「行きたいかも」で保存した募集（Issue #38）。保存した日時で並べられるように、タイムスタンプも持つ
+     *
+     * @return BelongsToMany<Recruitment, $this>
+     */
+    public function bookmarkedRecruitments(): BelongsToMany
+    {
+        return $this->belongsToMany(Recruitment::class, 'bookmarks')->withTimestamps();
+    }
+
+    /**
      * 自分の募集で、相手を「一緒に行く人」に承認しているか
      */
     public function hasApproved(User $other): bool

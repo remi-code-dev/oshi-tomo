@@ -47,6 +47,7 @@
 | create_messages_table | messages（募集ごとのメッセージ）を作る | #35 | ブラッシュアップ3（12/19） |
 | create_blocks_table | blocks（ブロック）を作る | #16 | ブラッシュアップ3（12/19） |
 | create_reports_table | reports（通報）を作る | #16 | ブラッシュアップ3（12/20） |
+| add_conditions_to_recruitments_table | recruitments に target_gender・min_age・max_age を追加 | #37 | ブラッシュアップ4（12/21） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -101,6 +102,12 @@ Schema::table('recruitments', function (Blueprint $table) {
 });
 // このカラムができる前に日程が決まった募集は、締め切りにする
 DB::table('recruitments')->whereNotNull('date_decided_at')->update(['closed_at' => DB::raw('date_decided_at')]);
+
+Schema::table('recruitments', function (Blueprint $table) {
+    $table->string('target_gender')->nullable()->after('capacity');
+    $table->unsignedTinyInteger('min_age')->nullable()->after('target_gender');
+    $table->unsignedTinyInteger('max_age')->nullable()->after('min_age');
+});
 
 Schema::create('messages', function (Blueprint $table) {
     $table->id();

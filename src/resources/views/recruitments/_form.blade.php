@@ -132,6 +132,44 @@
     <x-input-error :messages="$errors->get('capacity')" class="mt-2" />
 </div>
 
+{{-- 募集の条件（任意。Issue #37）。空なら「指定なし」で、誰でも「行きたい！」を押せる --}}
+<fieldset>
+    <legend class="block text-sm font-medium text-gray-700">一緒に行く人の条件（任意）</legend>
+
+    <div class="mt-2">
+        <x-input-label for="target_gender" value="性別" />
+        <select id="target_gender" name="target_gender" class="{{ $fieldClass }}">
+            <option value="">指定なし</option>
+            @foreach ([\App\Enums\Gender::Female, \App\Enums\Gender::Male] as $gender)
+                <option value="{{ $gender->value }}" @selected(old('target_gender', $recruitment?->target_gender?->value) === $gender->value)>{{ $gender->label() }}のみ</option>
+            @endforeach
+        </select>
+        <x-input-error :messages="$errors->get('target_gender')" class="mt-2" />
+    </div>
+
+    <div class="mt-3">
+        <x-input-label for="min_age" value="年齢" />
+        <div class="flex items-center gap-2">
+            <input id="min_age" name="min_age" type="number" min="18" max="99" inputmode="numeric"
+                   value="{{ old('min_age', $recruitment?->min_age) }}" placeholder="下限なし" aria-label="年齢の下限"
+                   class="mt-1 block w-28 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <span class="mt-1 text-gray-500">〜</span>
+            <input id="max_age" name="max_age" type="number" min="18" max="99" inputmode="numeric"
+                   value="{{ old('max_age', $recruitment?->max_age) }}" placeholder="上限なし" aria-label="年齢の上限"
+                   class="mt-1 block w-28 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <span class="mt-1 text-gray-500">歳</span>
+        </div>
+        <p class="mt-1 text-xs text-gray-500">片方だけでも決められます。年齢は、生年月日から計算します（ほかの人には見せません）</p>
+        <x-input-error :messages="$errors->get('min_age')" class="mt-2" />
+        <x-input-error :messages="$errors->get('max_age')" class="mt-2" />
+    </div>
+
+    <p class="mt-2 text-xs text-gray-500">条件に合わない人は「行きたい！」を押せません。</p>
+    @if ($recruitment)
+        <p class="mt-1 text-xs text-gray-500">条件を変えても、すでに「行きたい！」を押した人はそのまま残ります。</p>
+    @endif
+</fieldset>
+
 {{-- 説明（任意） --}}
 <div>
     <x-input-label for="description" value="説明（任意）" />

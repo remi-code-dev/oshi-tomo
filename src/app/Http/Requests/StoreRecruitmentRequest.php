@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Gender;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRecruitmentRequest extends FormRequest
 {
@@ -37,6 +39,12 @@ class StoreRecruitmentRequest extends FormRequest
             'candidate_dates.*' => ['required', 'date', 'after:now', 'distinct'],
             'prefecture_id' => ['required', 'exists:prefectures,id'],
             'capacity' => ['required', 'integer', 'between:1,10'],
+            // 募集の条件（Issue #37）。空なら「指定なし」
+            // 性別は女性か男性だけ（「その他」「答えない」を条件にはできない）
+            'target_gender' => ['nullable', Rule::enum(Gender::class)->only([Gender::Female, Gender::Male])],
+            // 年齢は登録できる18歳から。上限は、下限があるときだけ下限以上か確かめる
+            'min_age' => ['nullable', 'integer', 'between:18,99'],
+            'max_age' => ['nullable', 'integer', 'between:18,99', Rule::when($this->filled('min_age'), 'gte:min_age')],
             'description' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'image', 'max:5120'], // 5MB まで
         ];
@@ -59,6 +67,9 @@ class StoreRecruitmentRequest extends FormRequest
             'candidate_dates.*' => '候補の日時',
             'prefecture_id' => 'エリア',
             'capacity' => '募集人数',
+            'target_gender' => '性別の条件',
+            'min_age' => '年齢の下限',
+            'max_age' => '年齢の上限',
             'description' => '説明',
             'image' => '写真',
         ];

@@ -143,6 +143,9 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | date_decided_at | TIMESTAMP | YES | NULL | 日程を決めた日時。NULL はまだ決まっていない（Issue #33 で追加） |
 | closed_at | TIMESTAMP | YES | NULL | 募集を締め切った日時。NULL は募集中（Issue #34 で追加） |
 | capacity | TINYINT UNSIGNED | NO | - | 募集人数 |
+| target_gender | VARCHAR(255) | YES | NULL | 性別の条件（female・male）。NULL は指定なし（Issue #37 で追加） |
+| min_age | TINYINT UNSIGNED | YES | NULL | 年齢の下限。NULL は下限なし（Issue #37 で追加） |
+| max_age | TINYINT UNSIGNED | YES | NULL | 年齢の上限。NULL は上限なし（Issue #37 で追加） |
 | description | TEXT | YES | NULL | 説明（任意） |
 | image_path | VARCHAR(255) | YES | NULL | 写真の保存パス（任意） |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
@@ -166,6 +169,8 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - 日程が決まったあとは、event_at・候補の日時を変えられない
 - closed_at：日程が決まったら自動で、または募集した人が手動で入れる。一度入れたら消さない（再開はできない）
 - capacity：1〜10
+- target_gender：female か male（other・no_answer は条件にできない）
+- min_age・max_age：18〜99。両方あるときは max_age ≧ min_age
 - description：1000文字以内
 - image_path：画像ファイル（1枚）
 

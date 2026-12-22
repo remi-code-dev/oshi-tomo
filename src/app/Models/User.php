@@ -16,6 +16,10 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @property Gender $gender
+ * @property \Illuminate\Support\Carbon $birthday
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Gender;
 use App\Enums\WantStatus;
 use Database\Factories\RecruitmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property \Illuminate\Support\Carbon $event_at
  * @property \Illuminate\Support\Carbon|null $date_decided_at
  * @property \Illuminate\Support\Carbon|null $closed_at
+ * @property Gender|null $target_gender
+ * @property int|null $min_age
+ * @property int|null $max_age
  */
 class Recruitment extends Model
 {
@@ -35,6 +39,9 @@ class Recruitment extends Model
         'allow_same_oshi',
         'event_at',
         'capacity',
+        'target_gender',
+        'min_age',
+        'max_age',
         'description',
         'image_path',
     ];
@@ -49,7 +56,50 @@ class Recruitment extends Model
             'date_decided_at' => 'datetime',
             'closed_at' => 'datetime',
             'allow_same_oshi' => 'boolean',
+            'target_gender' => Gender::class, // 募集の条件（Issue #37）
         ];
+    }
+
+    /**
+     * その人が、募集の条件（性別・年齢）に合うか（Issue #37）
+     * 条件がない項目は、誰でも合う。年齢は今日の時点で計算する
+     * 性別の条件があるときは、「その他」「答えない」の人は合わない
+     */
+    public function matchesConditions(User $user): bool
+    {
+        if ($this->target_gender !== null && $user->gender !== $this->target_gender) {
+            return false;
+        }
+
+        $age = $user->birthday->age;
+
+        return ($this->min_age === null || $age >= $this->min_age)
+            && ($this->max_age === null || $age <= $this->max_age);
+    }
+
+    /**
+     * 画面に出す条件のラベル（Issue #37）。条件がなければ空の配列
+     * 例：['女性のみ', '20〜29歳']
+     *
+     * @return list<string>
+     */
+    public function conditionLabels(): array
+    {
+        $labels = [];
+
+        if ($this->target_gender !== null) {
+            $labels[] = $this->target_gender->label().'のみ';
+        }
+
+        if ($this->min_age !== null && $this->max_age !== null) {
+            $labels[] = $this->min_age.'〜'.$this->max_age.'歳';
+        } elseif ($this->min_age !== null) {
+            $labels[] = $this->min_age.'歳以上';
+        } elseif ($this->max_age !== null) {
+            $labels[] = $this->max_age.'歳以下';
+        }
+
+        return $labels;
     }
 
     /**

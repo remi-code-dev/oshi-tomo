@@ -42,6 +42,10 @@
             @unless ($recruitment->allow_same_oshi)
                 <span class="rounded bg-gray-100 px-1.5 py-0.5">同担拒否</span>
             @endunless
+            {{-- 募集の条件（Issue #37）。例：女性のみ、20〜29歳 --}}
+            @foreach ($recruitment->conditionLabels() as $label)
+                <span class="rounded bg-gray-100 px-1.5 py-0.5">{{ $label }}</span>
+            @endforeach
             <span class="rounded bg-gray-100 px-1.5 py-0.5">{{ $recruitment->category->name }}</span>
         </div>
         {{-- 「行きたい！」の数（コントローラーの withCount で数えたもの） --}}

@@ -24,7 +24,7 @@ https://www.figma.com/design/Tku4M3QKBPlf8cIJ8SJPN7/oshi-tomo-%E7%94%BB%E9%9D%A2
 | 01 | 募集一覧（トップ） | GET /recruitments（recruitments.index） | F-03, F-05 | Must | ✅（検索はキーワードのみ） |
 | 02 | 募集詳細 | GET /recruitments/{recruitment}（recruitments.show） | F-03, F-07, F-08 | Must | ✅ |
 | 03 | 募集作成 | GET /recruitments/create（recruitments.create）。編集（recruitments.edit）も同じレイアウト | F-03, F-06 | Must | ✅ |
-| 04 | プロフィール | GET /users/{user}（users.show） | F-02, F-14, F-15 | Must | |
+| 04 | プロフィール | GET /users/{user}（users.show） | F-02, F-14, F-15, F-27 | Must | |
 | 05 | プロフィール編集 | GET /profile（profile.edit） | F-02, F-09 | Must | |
 | 06 | 会員登録 | GET /register（register） | F-01 | Must | ✅ |
 

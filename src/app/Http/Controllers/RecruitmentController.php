@@ -72,6 +72,7 @@ class RecruitmentController extends Controller
             'keyword' => $keyword,
             'filters' => $filters,
             'ageGaps' => self::AGE_GAPS,
+            'hasWorks' => (bool) $request->user()?->works()->exists(), // 推しの作品を登録しているか（Issue #12）
             ...$this->formOptions(), // 作品・カテゴリ・エリアの選択肢
         ]);
     }
@@ -148,6 +149,12 @@ class RecruitmentController extends Controller
         if ($request->boolean('matchable')) {
             $filters['matchable'] = true;
             $this->whereMatchesConditions($query, $user);
+        }
+
+        // プロフィールに登録した、推しの作品の募集だけ（Issue #12）。登録していなければ1件も出ない
+        if ($request->boolean('my_works')) {
+            $filters['my_works'] = true;
+            $query->whereIn('work_id', $user->works()->pluck('works.id'));
         }
 
         return $filters;

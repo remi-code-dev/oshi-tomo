@@ -230,6 +230,9 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - user_id REFERENCES users(id) ON DELETE CASCADE
 - work_id REFERENCES works(id) ON DELETE CASCADE
 
+【備考】
+- 1人5つまで（バリデーション）。ブラッシュアップ6（#12）で作成した
+
 ---
 
 ## 8. posts（投稿）

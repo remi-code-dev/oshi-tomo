@@ -48,6 +48,32 @@
         </div>
 
         {{-- ここからプロフィール（Issue #10） --}}
+
+        {{--
+            推しの作品（Issue #12）。押して選ぶボタンを並べる。5つまで
+            5つ選んだら、ほかのボタンは押せなくする（サーバーでも5つまでに制限している）
+        --}}
+        @php($selectedWorks = array_map('intval', old('works', $user->works->modelKeys())))
+        <div x-data="{ count: {{ count($selectedWorks) }}, max: {{ \App\Http\Requests\ProfileUpdateRequest::MAX_WORKS }} }">
+            <x-input-label value="推しの作品（任意・5つまで）" />
+            <div class="mt-2 flex flex-wrap gap-2">
+                @foreach ($works as $work)
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="works[]" value="{{ $work->id }}" class="peer sr-only"
+                               @checked(in_array($work->id, $selectedWorks, true))
+                               @change="count += $event.target.checked ? 1 : -1"
+                               :disabled="! $el.checked && count >= max">
+                        <span class="inline-block rounded-full border border-gray-300 px-3 py-1 text-sm text-gray-700
+                                     peer-checked:border-pink-500 peer-checked:bg-pink-500 peer-checked:text-white
+                                     peer-disabled:cursor-not-allowed peer-disabled:opacity-40
+                                     peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500">{{ $work->name }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-1 text-xs text-gray-500"><span x-text="count">{{ count($selectedWorks) }}</span>／5 選択中。載っていない作品は「その他」を選んでください。</p>
+            <x-input-error class="mt-2" :messages="$errors->get('works')" />
+        </div>
+
         <div>
             <x-input-label for="oshi_character" value="推しキャラ（任意）" />
             <x-text-input id="oshi_character" name="oshi_character" type="text" class="mt-1 block w-full"

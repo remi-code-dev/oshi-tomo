@@ -344,7 +344,7 @@ class RecruitmentController extends Controller
     {
         return [
             // 作品は「その他」を最後に並べる（「その他」でないもの＝0 が先、「その他」＝1 が後）
-            'works' => Work::orderByRaw("name = 'その他'")->orderBy('id')->get(),
+            'works' => Work::forSelect(),
             'categories' => Category::orderBy('id')->get(),
             'prefectures' => Prefecture::orderBy('id')->get(),
         ];

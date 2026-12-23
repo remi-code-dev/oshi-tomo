@@ -120,6 +120,16 @@ class User extends Authenticatable
     }
 
     /**
+     * プロフィールの推し作品（Issue #12。中間テーブル user_work）
+     *
+     * @return BelongsToMany<Work, $this>
+     */
+    public function works(): BelongsToMany
+    {
+        return $this->belongsToMany(Work::class)->withTimestamps();
+    }
+
+    /**
      * 自分の募集で、相手を「一緒に行く人」に承認しているか
      */
     public function hasApproved(User $other): bool

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Work;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -20,6 +21,7 @@ class ProfileController extends Controller
     {
         return view('profile.edit', [
             'user' => $request->user(),
+            'works' => Work::forSelect(), // 推しの作品の選択肢（Issue #12）
         ]);
     }
 
@@ -28,13 +30,17 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        // 推しの作品は中間テーブルに入れるので、fill には渡さない（Issue #12）
+        $request->user()->fill($request->safe()->except('works'));
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        // 選んだ作品だけが残るように入れ替える。何も選ばなければ全部外れる
+        $request->user()->works()->sync($request->validated('works', []));
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

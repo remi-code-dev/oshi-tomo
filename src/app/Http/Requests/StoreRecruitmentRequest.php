@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Gender;
+use App\Support\PhotoStorage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -56,7 +57,8 @@ class StoreRecruitmentRequest extends FormRequest
             // 公開範囲（Issue #15）。true なら「友達だけ」
             'friends_only' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'image' => ['nullable', 'image', 'max:5120'], // 5MB まで
+            // 5MB まで。描き直せる JPEG・PNG・WebP だけ（Issue #59）
+            'image' => ['nullable', 'image', 'mimes:'.implode(',', PhotoStorage::MIMES), 'max:5120'],
         ];
     }
 

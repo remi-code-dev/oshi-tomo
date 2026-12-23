@@ -36,7 +36,11 @@ class UserController extends Controller
         // 募集している日のカレンダー（Issue #43）
         $calendarDates = $this->calendarDates($me, $user);
 
-        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment', 'relation', 'calendarDates'));
+        // 推しの作品（Issue #12）。相手のプロフィールでは、自分と同じ作品を目立たせるために、自分の作品も渡す
+        $user->load(['works' => fn ($query) => $query->orderByRaw("name = 'その他'")->orderBy('works.id')]);
+        $myWorkIds = $me && $me->id !== $user->id ? $me->works()->pluck('works.id')->all() : [];
+
+        return view('users.show', compact('user', 'recruitments', 'isBlocking', 'sharesRecruitment', 'relation', 'calendarDates', 'myWorkIds'));
     }
 
     /**

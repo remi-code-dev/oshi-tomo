@@ -59,6 +59,23 @@
         @endif
 
         <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
+            {{-- 推しの作品（Issue #12）。相手のプロフィールでは、自分と同じ作品をピンクにする --}}
+            <dt class="text-gray-500">推しの作品</dt>
+            <dd>
+                @forelse ($user->works as $work)
+                    @if (in_array($work->id, $myWorkIds, true))
+                        <span class="mb-1 mr-1 inline-block rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-bold text-white">♡ {{ $work->name }}</span>
+                    @else
+                        <span class="mb-1 mr-1 inline-block rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-700">{{ $work->name }}</span>
+                    @endif
+                @empty
+                    <span class="text-gray-900">未登録</span>
+                @endforelse
+                @if (count(array_intersect($user->works->modelKeys(), $myWorkIds)) > 0)
+                    <p class="text-xs text-pink-700">♡ はあなたと同じ推しの作品です</p>
+                @endif
+            </dd>
+
             <dt class="text-gray-500">推しキャラ</dt>
             <dd class="text-gray-900">{{ $user->oshi_character ?? '未登録' }}</dd>
 

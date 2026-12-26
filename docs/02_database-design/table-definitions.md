@@ -150,6 +150,11 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | friends_only | BOOLEAN | NO | false | 公開範囲。true は「友達だけ」、false は「全員」（Issue #15 で追加） |
 | description | TEXT | YES | NULL | 説明（任意） |
 | image_path | VARCHAR(255) | YES | NULL | 写真の保存パス（任意） |
+| meeting_at | DATETIME | YES | NULL | 待ち合わせの日時（Issue #58 で追加） |
+| meeting_place | VARCHAR(100) | YES | NULL | 待ち合わせの場所（Issue #58 で追加） |
+| meeting_note | TEXT | YES | NULL | 待ち合わせのメモ（目印など。Issue #58 で追加） |
+| meeting_note_updated_at | TIMESTAMP | YES | NULL | 待ち合わせメモを最後に直した日時（Issue #58 で追加） |
+| meeting_note_updated_by | BIGINT UNSIGNED | YES | NULL | 待ち合わせメモを最後に直した人（FK。Issue #58 で追加） |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
 | updated_at | TIMESTAMP | YES | NULL | 更新日時 |
 
@@ -164,6 +169,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - work_id REFERENCES works(id) ON DELETE RESTRICT
 - category_id REFERENCES categories(id) ON DELETE RESTRICT
 - prefecture_id REFERENCES prefectures(id) ON DELETE RESTRICT
+- meeting_note_updated_by REFERENCES users(id) ON DELETE SET NULL（直した人が退会しても、メモは残す）
 
 【制約（バリデーション）】
 - title：50文字以内
@@ -176,6 +182,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 - friends_only：送られてこなければ false（全員）
 - description：1000文字以内
 - image_path：画像ファイル（1枚）
+- meeting_at・meeting_place（100文字以内）・meeting_note（500文字以内）：どれも任意。メッセージの部屋のメンバーが書き、募集の作成・編集のフォームからは受け取らない
 
 【備考】
 - トップの募集一覧には、日時が過ぎた募集を表示しない（`event_at >= 現在`）

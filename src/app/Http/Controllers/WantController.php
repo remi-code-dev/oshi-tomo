@@ -6,6 +6,7 @@ use App\Enums\WantStatus;
 use App\Http\Requests\UpdateWantRequest;
 use App\Models\Recruitment;
 use App\Models\User;
+use App\Notifications\MeetingNoteUpdated;
 use App\Notifications\MemberLeft;
 use App\Notifications\NewMessage;
 use App\Notifications\RecruitmentClosed;
@@ -154,12 +155,12 @@ class WantController extends Controller
     }
 
     /**
-     * この募集の、新しいメッセージの通知を消す（Issue #35）
+     * この募集の、新しいメッセージ・待ち合わせメモの通知を消す（Issue #35・#58）。部屋に入れなくなるため
      */
     private function deleteMessageNotification(Recruitment $recruitment, User $user): void
     {
         $user->notifications()
-            ->where('type', NewMessage::class)
+            ->whereIn('type', [NewMessage::class, MeetingNoteUpdated::class])
             ->where('data->recruitment_id', $recruitment->id)
             ->delete();
     }

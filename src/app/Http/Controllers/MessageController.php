@@ -6,6 +6,7 @@ use App\Enums\WantStatus;
 use App\Http\Requests\StoreMessageRequest;
 use App\Models\Recruitment;
 use App\Models\User;
+use App\Notifications\MeetingNoteUpdated;
 use App\Notifications\NewMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,9 +64,9 @@ class MessageController extends Controller
         $members = $this->members($recruitment); // 画面の上に出すメンバー
         $hasBlockedMember = $recruitment->hasMemberBlockedBy($request->user()); // 注意を出すか（Issue #16）
 
-        // この部屋の通知だけを既読にする（ほかの通知はそのまま残す）
+        // この部屋の通知（新しいメッセージ・待ち合わせメモ）だけを既読にする（ほかの通知はそのまま残す）
         $request->user()->unreadNotifications()
-            ->where('type', NewMessage::class)
+            ->whereIn('type', [NewMessage::class, MeetingNoteUpdated::class])
             ->where('data->recruitment_id', $recruitment->id)
             ->update(['read_at' => now()]);
 

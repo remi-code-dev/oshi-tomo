@@ -21,11 +21,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $min_age
  * @property int|null $max_age
  * @property bool $friends_only
+ * @property \Illuminate\Support\Carbon|null $meeting_at
+ * @property string|null $meeting_place
+ * @property string|null $meeting_note
+ * @property \Illuminate\Support\Carbon|null $meeting_note_updated_at
  */
 class Recruitment extends Model
 {
     /** @use HasFactory<RecruitmentFactory> */
     use HasFactory;
+
+    /** 待ち合わせメモの欄（Issue #58）。部屋のメンバーが書くので、募集の作成・編集のフォームからは入れない */
+    public const MEETING_NOTE_FIELDS = ['meeting_at', 'meeting_place', 'meeting_note'];
 
     /**
      * user_id は入れない（auth()->user()->recruitments()->create() で作り、フォームから書き換えられないようにする）
@@ -61,6 +68,8 @@ class Recruitment extends Model
             'allow_same_oshi' => 'boolean',
             'target_gender' => Gender::class, // 募集の条件（Issue #37）
             'friends_only' => 'boolean', // 公開範囲（Issue #15）
+            'meeting_at' => 'datetime', // 待ち合わせメモ（Issue #58）
+            'meeting_note_updated_at' => 'datetime',
         ];
     }
 
@@ -203,6 +212,26 @@ class Recruitment extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * 待ち合わせメモを最後に直した人（Issue #58）。退会したら null
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function meetingNoteEditor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'meeting_note_updated_by');
+    }
+
+    /**
+     * 待ち合わせメモが1つでも書かれているか（Issue #58）
+     */
+    public function hasMeetingNote(): bool
+    {
+        return $this->meeting_at !== null
+            || filled($this->meeting_place)
+            || filled($this->meeting_note);
     }
 
     /**

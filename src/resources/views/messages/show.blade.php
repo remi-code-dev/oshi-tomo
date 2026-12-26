@@ -12,6 +12,8 @@
             </p>
         </div>
 
+        @include('messages._meeting-note')
+
         @if ($hasBlockedMember)
             <x-blocked-member-alert class="mx-4 mt-4" />
         @endif

@@ -7,11 +7,13 @@
             @forelse ($notifications as $notification)
                 {{-- まだ見ていなかった通知は、背景をうすいピンクにする --}}
                 <li class="{{ $notification->read_at ? '' : 'bg-pink-50' }}">
-                    {{-- メッセージの通知はメッセージの部屋へ、フォローの通知はその人のプロフィールへ、それ以外は募集の詳細へ --}}
+                    {{-- メッセージの通知はメッセージの部屋へ、フォローの通知はその人のプロフィールへ、推しの作品の通知はその作品の募集一覧へ、それ以外は募集の詳細へ --}}
                     @php($isMessage = $notification->type === \App\Notifications\NewMessage::class)
                     @php($isFollow = $notification->type === \App\Notifications\UserFollowed::class)
+                    @php($isWork = $notification->type === \App\Notifications\NewWorkRecruitment::class)
                     <a href="{{ match (true) {
                         $isFollow => route('users.show', $notification->data['user_id']),
+                        $isWork => route('recruitments.index', ['work' => $notification->data['work_id']]),
                         $isMessage => route('recruitments.messages.show', $notification->data['recruitment_id']),
                         default => route('recruitments.show', $notification->data['recruitment_id']),
                     } }}"
@@ -19,6 +21,8 @@
                         <p class="text-sm text-gray-800">
                             @if ($isFollow)
                                 👤 {{ $notification->data['user_name'] }}さんにフォローされました
+                            @elseif ($isWork)
+                                🔔「{{ $notification->data['work_name'] }}」に新しい募集があります
                             @elseif ($isMessage)
                                 💬「{{ $notification->data['recruitment_title'] }}」に新しいメッセージがあります
                             @elseif ($notification->type === \App\Notifications\RecruitmentWanted::class)

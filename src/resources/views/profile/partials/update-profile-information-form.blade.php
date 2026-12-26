@@ -52,17 +52,19 @@
         {{--
             推しの作品（Issue #12）。押して選ぶボタンを並べる。5つまで
             5つ選んだら、ほかのボタンは押せなくする（サーバーでも5つまでに制限している）
+            選んだ作品の下に、新しい募集を知らせるか（🔔）を作品ごとに出す（Issue #57）
         --}}
         @php($selectedWorks = array_map('intval', old('works', $user->works->modelKeys())))
-        <div x-data="{ count: {{ count($selectedWorks) }}, max: {{ \App\Http\Requests\ProfileUpdateRequest::MAX_WORKS }} }">
+        @php($notifyWorks = array_map('intval', old('notify_works', $user->works->filter(fn ($work) => $work->pivot->notify)->modelKeys())))
+        <div x-data="{ selected: @js($selectedWorks), max: {{ \App\Http\Requests\ProfileUpdateRequest::MAX_WORKS }} }">
             <x-input-label value="推しの作品（任意・5つまで）" />
             <div class="mt-2 flex flex-wrap gap-2">
                 @foreach ($works as $work)
                     <label class="cursor-pointer">
                         <input type="checkbox" name="works[]" value="{{ $work->id }}" class="peer sr-only"
                                @checked(in_array($work->id, $selectedWorks, true))
-                               @change="count += $event.target.checked ? 1 : -1"
-                               :disabled="! $el.checked && count >= max">
+                               x-model.number="selected"
+                               :disabled="! $el.checked && selected.length >= max">
                         <span class="inline-block rounded-full border border-gray-300 px-3 py-1 text-sm text-gray-700
                                      peer-checked:border-pink-500 peer-checked:bg-pink-500 peer-checked:text-white
                                      peer-disabled:cursor-not-allowed peer-disabled:opacity-40
@@ -70,8 +72,27 @@
                     </label>
                 @endforeach
             </div>
-            <p class="mt-1 text-xs text-gray-500"><span x-text="count">{{ count($selectedWorks) }}</span>／5 選択中。載っていない作品は「その他」を選んでください。</p>
+            <p class="mt-1 text-xs text-gray-500"><span x-text="selected.length">{{ count($selectedWorks) }}</span>／5 選択中。載っていない作品は「その他」を選んでください。</p>
             <x-input-error class="mt-2" :messages="$errors->get('works')" />
+
+            {{-- 選んでいない作品の 🔔 は、隠して送らない（disabled の入力は送られない）。Alpine が動く前も隠れるように、最初から display: none にしておく --}}
+            <div class="mt-3" x-show="selected.length > 0" @style(['display: none' => $selectedWorks === []])>
+                <p class="text-sm text-gray-700">🔔 新しい募集を知らせる作品</p>
+                <div class="mt-1 space-y-1">
+                    @foreach ($works as $work)
+                        <label class="flex items-center gap-2 text-sm text-gray-700"
+                               x-show="selected.includes({{ $work->id }})"
+                               @style(['display: none' => ! in_array($work->id, $selectedWorks, true)])>
+                            <input type="checkbox" name="notify_works[]" value="{{ $work->id }}"
+                                   class="rounded border-gray-300 text-pink-500 focus:ring-pink-500"
+                                   @checked(in_array($work->id, $notifyWorks, true))
+                                   :disabled="! selected.includes({{ $work->id }})">
+                            {{ $work->name }}
+                        </label>
+                    @endforeach
+                </div>
+                <p class="mt-1 text-xs text-gray-500">チェックした作品に新しい募集が来たら、通知でお知らせします。</p>
+            </div>
         </div>
 
         <div>

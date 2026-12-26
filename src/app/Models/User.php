@@ -121,12 +121,13 @@ class User extends Authenticatable
 
     /**
      * プロフィールの推し作品（Issue #12。中間テーブル user_work）
+     * pivot の notify は、その作品に新しい募集が来たら知らせるか（Issue #57）
      *
      * @return BelongsToMany<Work, $this>
      */
     public function works(): BelongsToMany
     {
-        return $this->belongsToMany(Work::class)->withTimestamps();
+        return $this->belongsToMany(Work::class)->withPivot('notify')->withTimestamps();
     }
 
     /**

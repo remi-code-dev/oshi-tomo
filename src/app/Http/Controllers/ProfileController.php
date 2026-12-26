@@ -30,8 +30,8 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        // 推しの作品は中間テーブルに入れるので、fill には渡さない（Issue #12）
-        $request->user()->fill($request->safe()->except('works'));
+        // 推しの作品と、知らせる作品は中間テーブルに入れるので、fill には渡さない（Issue #12・#57）
+        $request->user()->fill($request->safe()->except(['works', 'notify_works']));
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -40,7 +40,11 @@ class ProfileController extends Controller
         $request->user()->save();
 
         // 選んだ作品だけが残るように入れ替える。何も選ばなければ全部外れる
-        $request->user()->works()->sync($request->validated('works', []));
+        // 作品ごとに、🔔（新しい募集を知らせる）が付いているかも保存する（Issue #57）
+        $notifyWorks = array_map('intval', $request->validated('notify_works', []));
+        $works = collect($request->validated('works', []))
+            ->mapWithKeys(fn ($id) => [(int) $id => ['notify' => in_array((int) $id, $notifyWorks, true)]]);
+        $request->user()->works()->sync($works->all());
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

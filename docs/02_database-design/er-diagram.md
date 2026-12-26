@@ -127,6 +127,7 @@ erDiagram
         bigint id PK
         bigint user_id FK
         bigint work_id FK
+        boolean notify
         timestamp created_at
         timestamp updated_at
     }

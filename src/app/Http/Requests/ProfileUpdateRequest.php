@@ -10,6 +10,9 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    /** 推しの作品を登録できる数（Issue #12） */
+    public const MAX_WORKS = 5;
+
     /**
      * バリデーションの前に、入力を整える
      */
@@ -45,6 +48,9 @@ class ProfileUpdateRequest extends FormRequest
             'gender' => ['required', Rule::enum(Gender::class)], // 4つ（女性・男性・その他・答えない）のどれか
             // X の決まり：半角英数字と _ で15文字まで
             'x_username' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z0-9_]+$/'],
+            // 推しの作品（Issue #12）。一覧から5つまで。全部選ぶと「推し」の意味が薄れるため
+            'works' => ['nullable', 'array', 'max:'.self::MAX_WORKS],
+            'works.*' => ['integer', 'distinct', 'exists:works,id'],
         ];
     }
 
@@ -60,6 +66,7 @@ class ProfileUpdateRequest extends FormRequest
             'bio' => '自己紹介',
             'gender' => '性別',
             'x_username' => 'X のユーザー名',
+            'works' => '推しの作品',
         ];
     }
 
@@ -70,6 +77,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'x_username.regex' => 'X のユーザー名は、半角英数字と _（アンダーバー）で入力してください。',
+            'works.max' => '推しの作品は、:max つまで選べます。',
         ];
     }
 }

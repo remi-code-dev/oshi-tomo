@@ -92,6 +92,20 @@
                                class="rounded border-gray-300 text-pink-500 focus:ring-pink-500">
                         条件に合う募集だけ（「行きたい！」を押せる募集）
                     </label>
+
+                    {{-- 推しの作品の募集だけ（Issue #12）。作品を登録していない人には、登録する場所を案内する --}}
+                    <div>
+                        <label class="flex items-center gap-2 text-sm {{ $hasWorks ? 'text-gray-800' : 'text-gray-400' }}">
+                            <input type="checkbox" name="my_works" value="1" @checked($filters['my_works'] ?? false) @disabled(! $hasWorks)
+                                   class="rounded border-gray-300 text-pink-500 focus:ring-pink-500 disabled:opacity-40">
+                            推しの作品の募集だけ
+                        </label>
+                        @unless ($hasWorks)
+                            <p class="ml-6 mt-1 text-xs text-gray-500">
+                                <a href="{{ route('profile.edit') }}" class="text-indigo-600 underline hover:text-indigo-800">プロフィール</a>で推しの作品を登録すると使えます
+                            </p>
+                        @endunless
+                    </div>
                 @endauth
 
                 <button type="submit" class="w-full rounded-md bg-gray-800 py-2.5 text-sm font-bold text-white hover:bg-gray-700">この条件で探す</button>

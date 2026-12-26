@@ -23,7 +23,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
 |-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
-| 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work=...&category=...&prefecture=...&from=...&to=...&gender=...&age_gap=...&same_oshi=1&matchable=1 | recruitments.index | RecruitmentController@index | 不要 | - | Must |
+| 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work=...&category=...&prefecture=...&from=...&to=...&gender=...&age_gap=...&same_oshi=1&matchable=1&my_works=1 | recruitments.index | RecruitmentController@index | 不要 | - | Must |
 | 募集の作成フォーム | GET | /recruitments/create | recruitments.create | RecruitmentController@create | 必要 | - | Must |
 | 募集の保存 | POST | /recruitments | recruitments.store | RecruitmentController@store | 必要 | - | Must |
 | 募集の詳細 | GET | /recruitments/{recruitment} | recruitments.show | RecruitmentController@show | 不要 | ブロック関係の人・見られない「友達だけ」の募集は 404 | Must |
@@ -347,7 +347,7 @@ require __DIR__.'/auth.php';
 | F-06 写真アップロード | US-05 | recruitments.store / update |
 | F-07 「行きたい！」 | US-10 | recruitments.want（Ajax） |
 | F-08 「行きたい！」を押した人の一覧・一緒に行く人を選ぶ | US-11 | recruitments.show（募集した本人にだけ表示）, recruitments.wants.update |
-| F-09 推しの登録 | US-13 | profile.edit, profile.update |
+| F-09 推しの登録 | US-13 | profile.edit, profile.update, users.show, recruitments.index（推しの作品の募集だけ） |
 | F-10 投稿 | US-16, US-17 | posts.*（7つ） |
 | F-11 通報 | US-12 | users.reports.create / store |
 | F-12 公式情報 | US-14 | official-infos.index |

@@ -21,6 +21,7 @@ erDiagram
     categories ||--o{ recruitments : "分類する"
     works ||--o{ recruitments : "対象の作品"
     prefectures ||--o{ recruitments : "エリア"
+    users |o--o{ recruitments : "待ち合わせメモを直す（meeting_note_updated_by）"
 
     users ||--o{ recruitment_user : "行きたい！を押す"
     recruitments ||--o{ recruitment_user : "行きたい！を押される"
@@ -110,6 +111,11 @@ erDiagram
         boolean friends_only
         text description
         varchar image_path
+        datetime meeting_at
+        varchar meeting_place
+        text meeting_note
+        timestamp meeting_note_updated_at
+        bigint meeting_note_updated_by FK
         timestamp created_at
         timestamp updated_at
     }

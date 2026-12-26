@@ -45,6 +45,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | メッセージの一覧 | GET | /messages | messages.index | MessageController@index | 必要 | （自分が入っている部屋だけ表示される） | Must |
 | メッセージの部屋 | GET | /recruitments/{recruitment}/messages | recruitments.messages.show | MessageController@show | 必要 | 募集した本人と、承認された人 | Must |
 | メッセージの送信 | POST | /recruitments/{recruitment}/messages | recruitments.messages.store | MessageController@store | 必要 | 募集した本人と、承認された人 | Must |
+| 待ち合わせメモを書く・直す（F-28） | PUT | /recruitments/{recruitment}/meeting-note | recruitments.meeting-note.update | MeetingNoteController@update | 必要 | 募集した本人と、承認された人 | Should |
 
 ### 行きたいかも（F-25）
 
@@ -184,7 +185,8 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 - 送れるのは文字だけ、1000文字まで
 - 締め切ったあと・日時が過ぎたあとも送れる。承認を取り消されたら、見ることも送ることもできない（403）
 - 送ったら、自分以外のメンバーに通知する。同じ部屋の、まだ読んでいないメッセージの通知がある人には送らない
-- 部屋を開くと、その部屋のメッセージの通知だけが既読になる
+- 部屋を開くと、その部屋のメッセージ・待ち合わせメモの通知だけが既読になる
+- 待ち合わせメモ（F-28）は部屋の一番上に出す。メンバーなら誰でも書けて、直した人以外のメンバーに通知する
 
 ### ブロックのルール（F-20）
 
@@ -366,6 +368,7 @@ require __DIR__.'/auth.php';
 | F-25 行きたいかも | US-32 | bookmarks.index, recruitments.bookmark |
 | F-26 もう一度募集する | US-33 | recruitments.reopen, recruitments.wants.update（自動でまた締め切る） |
 | F-27 募集している日のカレンダー | US-34 | users.show |
+| F-28 待ち合わせメモ | US-35 | recruitments.messages.show, recruitments.meeting-note.update |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

@@ -51,6 +51,9 @@
 | create_bookmarks_table | bookmarks（行きたいかも）を作る | #38 | ブラッシュアップ4（12/21） |
 | create_follows_table | follows（フォロー）を作る。形は「9. create_follows_table」のまま | #15 | ブラッシュアップ4（12/22） |
 | add_friends_only_to_recruitments_table | recruitments に friends_only（公開範囲）を追加 | #15 | ブラッシュアップ4（12/22） |
+| create_user_work_table | user_work（推しの作品）を作る。形は「7. create_user_work_table」のまま | #12 | ブラッシュアップ6（12/23） |
+| add_notify_to_user_work_table | user_work に notify（新しい募集を知らせるか）を追加 | #57 | ブラッシュアップ6（12/26） |
+| add_meeting_note_to_recruitments_table | recruitments に待ち合わせメモ（meeting_at・meeting_place・meeting_note・更新した日時と人）を追加 | #58 | ブラッシュアップ6（12/26） |
 
 ```php
 Schema::table('users', function (Blueprint $table) {
@@ -154,6 +157,19 @@ Schema::create('reports', function (Blueprint $table) {
     $table->timestamps();
     $table->index('reported_email');
 });
+
+Schema::table('user_work', function (Blueprint $table) {
+    $table->boolean('notify')->default(false)->after('work_id'); // 最初は知らせない
+});
+
+Schema::table('recruitments', function (Blueprint $table) {
+    $table->dateTime('meeting_at')->nullable();
+    $table->string('meeting_place', 100)->nullable();
+    $table->text('meeting_note')->nullable();
+    $table->timestamp('meeting_note_updated_at')->nullable();
+    // 直した人が退会しても、メモは残す
+    $table->foreignId('meeting_note_updated_by')->nullable()->constrained('users')->nullOnDelete();
+});
 ```
 
 ## 各マイグレーションの内容
@@ -233,14 +249,6 @@ Schema::create('user_work', function (Blueprint $table) {
     $table->timestamps();
 
     $table->unique(['user_id', 'work_id']);
-});
-```
-
-ブラッシュアップ6（#57）で、新しい募集を知らせるかのカラムを追加した（add_notify_to_user_work_table）
-
-```php
-Schema::table('user_work', function (Blueprint $table) {
-    $table->boolean('notify')->default(false)->after('work_id');
 });
 ```
 

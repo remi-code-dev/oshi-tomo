@@ -7,14 +7,15 @@
             @forelse ($notifications as $notification)
                 {{-- まだ見ていなかった通知は、背景をうすいピンクにする --}}
                 <li class="{{ $notification->read_at ? '' : 'bg-pink-50' }}">
-                    {{-- メッセージの通知はメッセージの部屋へ、フォローの通知はその人のプロフィールへ、推しの作品の通知はその作品の募集一覧へ、それ以外は募集の詳細へ --}}
+                    {{-- メッセージ・待ち合わせメモの通知はメッセージの部屋へ、フォローの通知はその人のプロフィールへ、推しの作品の通知はその作品の募集一覧へ、それ以外は募集の詳細へ --}}
                     @php($isMessage = $notification->type === \App\Notifications\NewMessage::class)
+                    @php($isMeetingNote = $notification->type === \App\Notifications\MeetingNoteUpdated::class)
                     @php($isFollow = $notification->type === \App\Notifications\UserFollowed::class)
                     @php($isWork = $notification->type === \App\Notifications\NewWorkRecruitment::class)
                     <a href="{{ match (true) {
                         $isFollow => route('users.show', $notification->data['user_id']),
                         $isWork => route('recruitments.index', ['work' => $notification->data['work_id']]),
-                        $isMessage => route('recruitments.messages.show', $notification->data['recruitment_id']),
+                        $isMessage, $isMeetingNote => route('recruitments.messages.show', $notification->data['recruitment_id']),
                         default => route('recruitments.show', $notification->data['recruitment_id']),
                     } }}"
                        class="block px-4 py-3 hover:bg-gray-50">
@@ -23,6 +24,8 @@
                                 👤 {{ $notification->data['user_name'] }}さんにフォローされました
                             @elseif ($isWork)
                                 🔔「{{ $notification->data['work_name'] }}」に新しい募集があります
+                            @elseif ($isMeetingNote)
+                                📌 {{ $notification->data['user_name'] }}さんが「{{ $notification->data['recruitment_title'] }}」の待ち合わせメモを更新しました
                             @elseif ($isMessage)
                                 💬「{{ $notification->data['recruitment_title'] }}」に新しいメッセージがあります
                             @elseif ($notification->type === \App\Notifications\RecruitmentWanted::class)

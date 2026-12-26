@@ -12,6 +12,7 @@ use App\Models\Prefecture;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Models\Work;
+use App\Notifications\NewWorkRecruitment;
 use App\Support\PhotoStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -226,8 +228,34 @@ class RecruitmentController extends Controller
             return $recruitment;
         });
 
+        $this->notifyWorkFans($recruitment);
+
         return redirect()->route('recruitments.show', $recruitment)
             ->with('success', '募集を投稿しました！');
+    }
+
+    /**
+     * その作品に 🔔 を付けている人に、新しい募集が来たことを知らせる（Issue #57）
+     * 知らせない人：募集した本人・ブロックでつながらない人・「友達だけ」の募集を見られない人・条件（性別・年齢）に合わない人
+     * その作品のまだ見ていない通知がある人にも送らない（通知が何件もたまらないように）
+     */
+    private function notifyWorkFans(Recruitment $recruitment): void
+    {
+        $owner = $recruitment->user;
+
+        $receivers = $recruitment->work->users()
+            ->wherePivot('notify', true)
+            ->whereKeyNot($owner->id)
+            ->whereNotIn('users.id', $owner->blockRelatedUserIds())
+            ->when($recruitment->friends_only, fn ($q) => $q->whereIn('users.id', $owner->friendIds()))
+            ->whereDoesntHave('unreadNotifications', function ($q) use ($recruitment) {
+                $q->where('type', NewWorkRecruitment::class)
+                    ->where('data->work_id', $recruitment->work_id);
+            })
+            ->get()
+            ->filter(fn (User $user) => $recruitment->matchesConditions($user));
+
+        Notification::send($receivers, new NewWorkRecruitment($recruitment->work));
     }
 
     /**

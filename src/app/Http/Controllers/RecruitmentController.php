@@ -197,10 +197,36 @@ class RecruitmentController extends Controller
 
     /**
      * 募集の作成フォーム（ログインが必要）
+     * ?copy=募集の番号 のときは、その募集をコピーして入力済みにする（Issue #60）。保存するまでは作られない
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('recruitments.create', $this->formOptions());
+        return view('recruitments.create', $this->formOptions() + [
+            'recruitment' => $this->copySource($request),
+        ]);
+    }
+
+    /**
+     * コピーする募集（Issue #60）。自分の募集だけで、他の人の募集や、ない番号のときは null（空の作成画面にする）
+     * 候補の日時は、たいてい過ぎているので空にする
+     * 写真は、同じファイルを2つの募集で使うと片方を消したときにもう片方も消えるので、コピーしない
+     * 日程・締め切り・待ち合わせメモは、その募集だけのものなのでコピーしない
+     */
+    private function copySource(Request $request): ?Recruitment
+    {
+        $source = $request->filled('copy') ? Recruitment::find((int) $request->query('copy')) : null;
+
+        if ($source === null || $request->user()->cannot('update', $source)) {
+            return null;
+        }
+
+        $copy = $source->replicate([
+            'event_at', 'date_decided_at', 'closed_at', 'image_path',
+            ...Recruitment::MEETING_NOTE_FIELDS, 'meeting_note_updated_at', 'meeting_note_updated_by',
+        ]);
+        $copy->setRelation('candidateDates', $source->candidateDates()->getRelated()->newCollection());
+
+        return $copy;
     }
 
     /**

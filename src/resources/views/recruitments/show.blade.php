@@ -307,6 +307,10 @@
                         <button type="submit" class="w-full rounded-md border border-red-300 py-3 font-bold text-red-600 hover:bg-red-50">削除する</button>
                     </form>
                 </div>
+
+                {{-- 同じような募集を、もう一度入力しなくていいように（Issue #60）。締め切った募集・過ぎた募集でも出す --}}
+                <a href="{{ route('recruitments.create', ['copy' => $recruitment->id]) }}"
+                   class="mt-3 block text-center text-sm text-gray-600 underline hover:text-gray-800">この募集をコピーして作る</a>
             @endcan
         </div>
     </div>

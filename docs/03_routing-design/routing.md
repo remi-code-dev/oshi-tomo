@@ -24,7 +24,7 @@ oshi-tomo の画面・操作と、URL・HTTP メソッドの一覧です。Week 
 | 画面・操作 | メソッド | URL | ルート名 | コントローラー@アクション | ログイン | 権限（Policy） | 優先度 |
 |-----------|---------|-----|---------|--------------------------|---------|---------------|--------|
 | 募集一覧（検索・絞り込み） | GET | /recruitments?keyword=...&work=...&category=...&prefecture=...&from=...&to=...&gender=...&age_gap=...&same_oshi=1&matchable=1&my_works=1 | recruitments.index | RecruitmentController@index | 不要 | - | Must |
-| 募集の作成フォーム | GET | /recruitments/create | recruitments.create | RecruitmentController@create | 必要 | - | Must |
+| 募集の作成フォーム。?copy=募集の番号 で、自分の募集をコピーして入力済みにする（F-29） | GET | /recruitments/create?copy=... | recruitments.create | RecruitmentController@create | 必要 | （コピーできるのは自分の募集だけ。他の人の募集は空のフォームになる） | Must |
 | 募集の保存 | POST | /recruitments | recruitments.store | RecruitmentController@store | 必要 | - | Must |
 | 募集の詳細 | GET | /recruitments/{recruitment} | recruitments.show | RecruitmentController@show | 不要 | ブロック関係の人・見られない「友達だけ」の募集は 404 | Must |
 | 募集の編集フォーム | GET | /recruitments/{recruitment}/edit | recruitments.edit | RecruitmentController@edit | 必要 | 自分の募集だけ | Must |
@@ -369,6 +369,7 @@ require __DIR__.'/auth.php';
 | F-26 もう一度募集する | US-33 | recruitments.reopen, recruitments.wants.update（自動でまた締め切る） |
 | F-27 募集している日のカレンダー | US-34 | users.show |
 | F-28 待ち合わせメモ | US-35 | recruitments.messages.show, recruitments.meeting-note.update |
+| F-29 募集のコピー | US-36 | recruitments.show（ボタン）, recruitments.create（?copy=） |
 
 ### 2. 画面設計（Figma）の画面と、GET のルートが1対1で対応しているか
 

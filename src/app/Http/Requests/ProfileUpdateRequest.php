@@ -51,6 +51,9 @@ class ProfileUpdateRequest extends FormRequest
             // 推しの作品（Issue #12）。一覧から5つまで。全部選ぶと「推し」の意味が薄れるため
             'works' => ['nullable', 'array', 'max:'.self::MAX_WORKS],
             'works.*' => ['integer', 'distinct', 'exists:works,id'],
+            // 新しい募集を知らせる作品（Issue #57）。選んだ推しの作品に入っていないものは、コントローラーで無視する
+            'notify_works' => ['nullable', 'array'],
+            'notify_works.*' => ['integer', 'distinct'],
         ];
     }
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CandidateDateAnswerController;
 use App\Http\Controllers\DateDecisionController;
 use App\Http\Controllers\FollowController;
+use App\Http\Controllers\MeetingNoteController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -57,6 +58,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/recruitments/{recruitment}/messages', [MessageController::class, 'show'])->name('recruitments.messages.show');
     Route::post('/recruitments/{recruitment}/messages', [MessageController::class, 'store'])->name('recruitments.messages.store');
+    // 待ち合わせメモ（Issue #58）。部屋のメンバーなら誰でも書ける
+    Route::put('/recruitments/{recruitment}/meeting-note', [MeetingNoteController::class, 'update'])->name('recruitments.meeting-note.update');
 
     // 参加をやめる（Issue #16）
     Route::post('/recruitments/{recruitment}/leave', [RecruitmentLeaveController::class, 'store'])->name('recruitments.leave');

@@ -1,6 +1,7 @@
 {{--
     募集の作成・編集で共通の入力欄（create.blade.php と edit.blade.php から @include する）
     編集のときは $recruitment があるので、今の値を old() の第2引数に入れて初期値にする
+    コピーして作るとき（Issue #60）も、保存していないコピーが $recruitment に入る（編集かどうかは $recruitment->exists で分ける）
 --}}
 @php
     $recruitment = $recruitment ?? null;
@@ -165,7 +166,7 @@
     </div>
 
     <p class="mt-2 text-xs text-gray-500">条件に合わない人は「行きたい！」を押せません。</p>
-    @if ($recruitment)
+    @if ($recruitment?->exists)
         <p class="mt-1 text-xs text-gray-500">条件を変えても、すでに「行きたい！」を押した人はそのまま残ります。</p>
     @endif
 </fieldset>

@@ -204,9 +204,9 @@
         <img src="{{ Storage::url($recruitment->image_path) }}" alt="" class="mt-1 h-24 w-24 rounded object-cover">
         <p class="mt-1 text-xs text-gray-500">新しい写真を選ぶと差し替わります</p>
     @endif
-    <input id="image" name="image" type="file" accept="image/*"
+    <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
            class="mt-1 block w-full text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:text-gray-700 hover:file:bg-gray-200">
-    <p class="mt-1 text-xs text-gray-500">5MB までの画像</p>
+    <p class="mt-1 text-xs text-gray-500">5MB までの JPEG・PNG・WebP。撮った場所などの情報は消して保存します</p>
     <x-input-error :messages="$errors->get('image')" class="mt-2" />
 </div>
 

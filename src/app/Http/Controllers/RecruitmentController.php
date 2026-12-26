@@ -12,6 +12,7 @@ use App\Models\Prefecture;
 use App\Models\Recruitment;
 use App\Models\User;
 use App\Models\Work;
+use App\Support\PhotoStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -212,7 +213,8 @@ class RecruitmentController extends Controller
 
         if ($request->hasFile('image')) {
             // storage/app/public/recruitments に保存し、保存先のパスを image_path に入れる
-            $data['image_path'] = $request->file('image')->store('recruitments', 'public');
+            // 位置情報などが残らないように、描き直してから保存する（Issue #59）
+            $data['image_path'] = PhotoStorage::store($request->file('image'), 'recruitments');
         }
 
         // 募集と候補の日時は、両方そろって保存する（片方だけ保存されないように）
@@ -307,7 +309,7 @@ class RecruitmentController extends Controller
             if ($recruitment->image_path) {
                 Storage::disk('public')->delete($recruitment->image_path);
             }
-            $data['image_path'] = $request->file('image')->store('recruitments', 'public');
+            $data['image_path'] = PhotoStorage::store($request->file('image'), 'recruitments'); // 位置情報などを消して保存（Issue #59）
         }
 
         DB::transaction(function () use ($recruitment, $data, $dates) {

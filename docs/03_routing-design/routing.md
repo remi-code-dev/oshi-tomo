@@ -347,7 +347,7 @@ require __DIR__.'/auth.php';
 | F-06 写真アップロード | US-05 | recruitments.store / update |
 | F-07 「行きたい！」 | US-10 | recruitments.want（Ajax） |
 | F-08 「行きたい！」を押した人の一覧・一緒に行く人を選ぶ | US-11 | recruitments.show（募集した本人にだけ表示）, recruitments.wants.update |
-| F-09 推しの登録 | US-13 | profile.edit, profile.update, users.show, recruitments.index（推しの作品の募集だけ） |
+| F-09 推しの登録 | US-13 | profile.edit, profile.update（🔔 の作品も）, users.show, recruitments.index（推しの作品の募集だけ）, recruitments.store（🔔 の人に通知を送る） |
 | F-10 投稿 | US-16, US-17 | posts.*（7つ） |
 | F-11 通報 | US-12 | users.reports.create / store |
 | F-12 公式情報 | US-14 | official-infos.index |

@@ -236,6 +236,14 @@ Schema::create('user_work', function (Blueprint $table) {
 });
 ```
 
+ブラッシュアップ6（#57）で、新しい募集を知らせるかのカラムを追加した（add_notify_to_user_work_table）
+
+```php
+Schema::table('user_work', function (Blueprint $table) {
+    $table->boolean('notify')->default(false)->after('work_id');
+});
+```
+
 ### 8. create_posts_table
 
 ```php

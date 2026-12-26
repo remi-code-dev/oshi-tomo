@@ -219,6 +219,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 | id | BIGINT UNSIGNED | NO | AUTO | ID（PK） |
 | user_id | BIGINT UNSIGNED | NO | - | ユーザー（FK） |
 | work_id | BIGINT UNSIGNED | NO | - | 推しの作品（FK） |
+| notify | TINYINT(1) | NO | 0 | この作品に新しい募集が来たら知らせるか（🔔） |
 | created_at | TIMESTAMP | YES | NULL | 作成日時 |
 | updated_at | TIMESTAMP | YES | NULL | 更新日時 |
 
@@ -232,6 +233,7 @@ oshi-tomo（推し活おでかけ仲間募集アプリ）のテーブル定義�
 
 【備考】
 - 1人5つまで（バリデーション）。ブラッシュアップ6（#12）で作成した
+- notify はブラッシュアップ6（#57）で追加した（add_notify_to_user_work_table）
 
 ---
 
